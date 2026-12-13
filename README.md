@@ -1,2 +1,11 @@
-# piano-risparmio
-Piano di risparmio settimanale - web app
+# Piano di risparmio
+
+Web app per gestire un piano di risparmio settimanale con entrate variabili (150–200 € a settimana).
+
+- **Registro**: inserisci l'entrata di ogni settimana e, se vuoi, quanto risparmiare. Altrimenti viene usato il risparmio consigliato (20% della base + 80% dell'extra sopra il minimo).
+- **Anni**: le settimane partono dalla prima settimana del 2027 e il conteggio riparte ogni anno; lo storico resta consultabile.
+- **Grafici**: crescita del risparmio rispetto all'obiettivo, entrate per settimana, ripartizione del budget.
+- **Impostazioni**: entrata minima e massima, percentuali, obiettivo annuo, spese essenziali.
+- **Backup**: i dati restano nel browser del dispositivo; puoi scaricare un backup JSON, ripristinarlo o esportare un CSV.
+
+È un singolo file `index.html`, senza dipendenze: basta aprirlo o pubblicarlo con GitHub Pages.

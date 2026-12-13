@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14532d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Risparmio">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Piano di risparmio</title>
+<style>
+:root{
+  --bg:#f6f5f1; --card:#ffffff; --ink:#1c1b19; --muted:#6b6862; --line:#e4e1da;
+  --green:#15803d; --green-soft:#dcfce7; --teal:#0e7490; --blue:#2563eb; --orange:#ea580c;
+  --yellow-soft:#fef9c3; --accent:#14532d; --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#141413; --card:#1f1e1c; --ink:#f2f0ea; --muted:#a19d95; --line:#34322e;
+  --green:#4ade80; --green-soft:#14361f; --teal:#22d3ee; --blue:#60a5fa; --orange:#fb923c;
+  --yellow-soft:#3a3412; --accent:#4ade80;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) 16px 0}
+h1{font-size:20px;margin:0 0 10px;letter-spacing:-.01em}
+h1 span{color:var(--green)}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;border-bottom:1px solid var(--line)}
+nav button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+nav button.on{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+main{max-width:760px;margin:0 auto;padding:16px 16px calc(env(safe-area-inset-bottom) + 40px)}
+section{display:none} section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 12px;font-weight:600}
+.yearbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.yearbar button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+.yearbar button:disabled{opacity:.3}
+.yearbar strong{font-size:22px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.stat small{display:block;color:var(--muted);font-size:12.5px}
+.stat b{font-size:20px;font-variant-numeric:tabular-nums}
+.stat.hero{grid-column:1/-1;background:var(--green-soft);border-color:transparent}
+.stat.hero b{font-size:28px;color:var(--green)}
+.progress{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+.progress i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .4s}
+.muted{color:var(--muted)}
+svg text{font-family:inherit}
+/* registro */
+.week{display:grid;grid-template-columns:52px 1fr 1fr;gap:8px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.week:last-child{border-bottom:0}
+.week.first{background:linear-gradient(90deg,color-mix(in srgb,var(--blue) 10%,transparent),transparent);border-radius:10px;padding-left:6px}
+.week .num{font-weight:700;font-size:17px;line-height:1.1}
+.week .num small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+.week label{font-size:11.5px;color:var(--muted);display:block}
+.week input{width:100%;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--yellow-soft);color:var(--ink);font-variant-numeric:tabular-nums}
+.week input:focus{outline:2px solid var(--green);outline-offset:0}
+.week input.extra{background:var(--green-soft);font-weight:700;color:var(--green)}
+.week .calc{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
+.week .calc b{color:var(--ink);font-variant-numeric:tabular-nums}
+.week .calc .cum{color:var(--blue)}
+.week .calc .cum b{color:var(--blue)}
+.today{outline:2px solid var(--orange);outline-offset:3px;border-radius:10px}
+/* impostazioni */
+.field{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.field:last-child{border-bottom:0}
+.field span{flex:1}
+.field input{width:110px;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--yellow-soft);color:var(--ink);text-align:right}
+.field output{font-weight:600;font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
+.btn.danger{color:#dc2626}
+/* legenda */
+dl{margin:0} dt{font-weight:600;margin-top:12px} dd{margin:2px 0 0;color:var(--muted)}
+.chip{display:inline-block;padding:1px 8px;border-radius:6px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend button{border:0;background:none;color:inherit;font:inherit;padding:4px 0;cursor:pointer;display:flex;align-items:center;gap:6px}
+.legend button.off{opacity:.4}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+</style>
+</head>
+<body>
+<header>
+  <h1>Piano di <span>risparmio</span></h1>
+  <nav id="tabs">
+    <button data-t="panoramica" class="on">Panoramica</button>
+    <button data-t="registro">Registro</button>
+    <button data-t="impostazioni">Impostazioni</button>
+    <button data-t="legenda">Legenda</button>
+  </nav>
+</header>
+<main>
+  <div class="yearbar" id="yearbar">
+    <button id="prevY" aria-label="Anno precedente">‹</button>
+    <strong id="yearLbl">2027</strong>
+    <button id="nextY" aria-label="Anno successivo">›</button>
+  </div>
+
+  <section id="panoramica" class="on">
+    <div class="stats">
+      <div class="stat hero"><small>Risparmiato nell'anno</small><b id="sSaved">€0</b>
+        <div class="progress"><i id="sBar" style="width:0"></i></div>
+        <small id="sGoal" style="margin-top:6px"></small></div>
+      <div class="stat"><small>Settimane registrate</small><b id="sWeeks">0</b></div>
+      <div class="stat"><small>Entrata media</small><b id="sAvg">€0</b></div>
+      <div class="stat"><small>Da spendere in totale</small><b id="sSpend">€0</b></div>
+      <div class="stat"><small>Proiezione a fine anno</small><b id="sProj">€0</b></div>
+    </div>
+    <div class="card"><h2 id="t1">Il tuo risparmio</h2><div id="chartGrowth"></div><div class="legend" id="lgGrowth"></div></div>
+    <div class="card"><h2>Come hai usato le entrate</h2><div id="chartWeeks"></div><div class="legend" id="lgWeeks"></div></div>
+    <div class="card"><h2>Come si divide la settimana minima</h2><div id="chartSplit"></div></div>
+  </section>
+
+  <section id="registro">
+    <div class="card" style="padding:6px 14px">
+      <p class="muted" style="margin:8px 0 4px;font-size:13px">Scrivi l'<b>entrata</b> di ogni settimana. Il <b>risparmio</b> è facoltativo: se lo lasci vuoto si usa quello consigliato (in grigio).</p>
+      <div id="weeks"></div>
+    </div>
+  </section>
+
+  <section id="impostazioni">
+    <div class="card"><h2>Impostazioni</h2>
+      <div class="field"><span>Entrata minima settimanale (€)</span><input type="number" inputmode="decimal" id="cMin"></div>
+      <div class="field"><span>Entrata massima settimanale (€)</span><input type="number" inputmode="decimal" id="cMax"></div>
+      <div class="field"><span>Quota da risparmiare sulla base (%)</span><input type="number" inputmode="decimal" id="cPb"></div>
+      <div class="field"><span>Quota dell'extra da risparmiare (%)</span><input type="number" inputmode="decimal" id="cPe"></div>
+      <div class="field"><span>Obiettivo di risparmio annuo (€)</span><input type="number" inputmode="decimal" id="cGoal"></div>
+      <div class="field"><span>Spese essenziali a settimana (€)</span><input type="number" inputmode="decimal" id="cEss"></div>
+    </div>
+    <div class="card"><h2>Budget settimanale (sull'entrata minima)</h2>
+      <div class="field"><span>Risparmio fisso</span><output id="oFix"></output></div>
+      <div class="field"><span>Spese essenziali</span><output id="oEss"></output></div>
+      <div class="field"><span>Svago e spese personali</span><output id="oFun"></output></div>
+      <div class="field"><span>Risparmio annuo se entra sempre il minimo</span><output id="oPmin"></output></div>
+      <div class="field"><span>Risparmio annuo se entra sempre il massimo</span><output id="oPmax"></output></div>
+    </div>
+    <div class="card"><h2>Backup dei dati</h2>
+      <p class="muted" style="margin-top:0;font-size:13.5px">I dati restano salvati su questo dispositivo. Scarica un backup ogni tanto: ti serve per spostarli su un altro telefono o non perderli se cancelli i dati del browser.</p>
+      <div class="btns">
+        <button class="btn primary" id="bExport">Scarica backup</button>
+        <button class="btn" id="bImport">Ripristina backup</button>
+        <button class="btn" id="bCsv">Esporta CSV</button>
+        <button class="btn danger" id="bReset">Azzera tutto</button>
+      </div>
+      <input type="file" id="fImport" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <section id="legenda">
+    <div class="card"><h2>Come funziona</h2>
+      <dl>
+        <dt>1. Il budget parte dall'entrata minima</dt><dd>Spese e risparmio sono pensati su 150 €, così non resti mai scoperto nelle settimane più magre.</dd>
+        <dt>2. Risparmio fisso</dt><dd>Appena ricevi l'entrata, sposta subito il risparmio consigliato su un conto separato.</dd>
+        <dt>3. L'extra</dt><dd>Quello che supera l'entrata minima è extra: la quota impostata va nei risparmi, il resto è un piccolo premio per te.</dd>
+        <dt>4. Ogni anno riparte</dt><dd>Le settimane partono dal 2027 e il conteggio ricomincia da zero a ogni nuovo anno. Lo storico resta: cambia anno con le frecce in alto.</dd>
+      </dl>
+    </div>
+    <div class="card"><h2>Registro</h2>
+      <dl>
+        <dt>Settimana</dt><dd>Numero della settimana nell'anno e lunedì di inizio. La settimana attuale è cerchiata in arancione, la prima dell'anno ha lo sfondo blu.</dd>
+        <dt><span class="chip" style="background:var(--yellow-soft)">Entrata</span></dt><dd>Da compilare: quanto hai guadagnato quella settimana.</dd>
+        <dt><span class="chip" style="background:var(--yellow-soft)">Risparmio</span></dt><dd>Facoltativo: quanto decidi di mettere da parte. Se è vuoto vale la cifra consigliata, mostrata in grigio.</dd>
+        <dt><span class="chip" style="background:var(--green-soft);color:var(--green)">Entrata in verde</span></dt><dd>Hai guadagnato più del minimo: c'è un extra da risparmiare.</dd>
+        <dt>Da spendere</dt><dd>Entrata meno risparmio: quello che ti resta per spese e svago.</dd>
+        <dt><span style="color:var(--blue)">Cumulato</span></dt><dd>Tutto quello che hai risparmiato dall'inizio dell'anno fino a quella settimana.</dd>
+      </dl>
+    </div>
+    <div class="card"><h2>Grafici</h2>
+      <dl>
+        <dt>Il tuo risparmio</dt><dd>Linea verde: il risparmio reale. Linee arancio e azzurra: dove arriveresti risparmiando sempre al massimo o al minimo. La linea grigia è l'obiettivo. Tocca la legenda per nascondere una linea.</dd>
+        <dt>Come hai usato le entrate</dt><dd>Una barra per settimana: in verde la parte risparmiata, in blu quella da spendere.</dd>
+        <dt>Come si divide la settimana minima</dt><dd>La ripartizione dell'entrata minima tra risparmio, spese essenziali e svago.</dd>
+      </dl>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+const KEY = 'pianoRisparmio.v1';
+const FIRST_YEAR = 2027;
+const DEF = {min:150, max:200, pb:20, pe:80, goal:2000, ess:90};
+const eur = new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'});
+const eur0 = new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const pct = new Intl.NumberFormat('it-IT',{style:'percent',maximumFractionDigits:0});
+const dfmt = new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short'});
+const $ = id => document.getElementById(id);
+
+let state;
+try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ state = {}; }
+state.settings = Object.assign({}, DEF, state.settings || {});
+state.weeks = state.weeks || {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){ toast('Impossibile salvare su questo dispositivo'); } };
+
+// ISO weeks
+const isoWeek1Monday = y => { const d = new Date(Date.UTC(y,0,4)); const dow = (d.getUTCDay()+6)%7; d.setUTCDate(d.getUTCDate()-dow); return d; };
+const weeksInYear = y => { const a = isoWeek1Monday(y), b = isoWeek1Monday(y+1); return Math.round((b-a)/(7*864e5)); };
+const isoOf = date => { const d = new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())); const dow=(d.getUTCDay()+6)%7; d.setUTCDate(d.getUTCDate()-dow+3); const y=d.getUTCFullYear(); const w=1+Math.round((d-isoWeek1Monday(y))/(7*864e5)); return {y,w}; };
+const now = isoOf(new Date());
+const curYear = Math.max(FIRST_YEAR, now.y);
+let year = curYear;
+const key = (y,w) => `${y}-W${String(w).padStart(2,'0')}`;
+
+const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+
+function calc(y){
+  const s = state.settings, n = weeksInYear(y), start = isoWeek1Monday(y);
+  let cum = 0; const rows = [];
+  for (let w=1; w<=n; w++){
+    const d = new Date(start); d.setUTCDate(d.getUTCDate()+(w-1)*7);
+    const rec = state.weeks[key(y,w)] || {};
+    const E = num(rec.e), S = num(rec.s);
+    const base = E==null?null:Math.min(E,s.min)*s.pb/100;
+    const extra = E==null?null:Math.max(E-s.min,0)*s.pe/100;
+    const sug = E==null?null:base+extra;
+    const tot = S!=null ? S : sug;
+    const spend = E==null?null:E-(tot||0);
+    if (tot!=null) cum += tot;
+    rows.push({w,d,E,S,sug,tot,spend,cum: tot!=null?cum:null, hasExtra: E!=null && E>s.min});
+  }
+  return rows;
+}
+
+// ---------- charts (SVG) ----------
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function niceTicks(max){ if(max<=0) return [0]; const p=10**Math.floor(Math.log10(max/4)); const step=p*[1,2,2.5,5,10].find(m=>m*p*4>=max); const t=[]; for(let v=0; v<=max+step*0.999; v+=step) t.push(v); return t; }
+const short = v => v>=1000 ? '€'+(v/1000).toLocaleString('it-IT',{maximumFractionDigits:1})+'K' : '€'+Math.round(v);
+const hidden = {growth:new Set(), weeks:new Set()};
+
+function legend(el, items, group){
+  el.innerHTML = '';
+  items.forEach(it => { const b = document.createElement('button'); b.className = hidden[group].has(it.k)?'off':''; b.innerHTML = `<i style="background:${it.c}"></i>${it.n}`; b.onclick = () => { hidden[group].has(it.k)?hidden[group].delete(it.k):hidden[group].add(it.k); render(); }; el.appendChild(b); });
+}
+
+function growthChart(rows){
+  const el = $('chartGrowth'), W = Math.max(300, el.clientWidth||600), H = 240, L=48, R=12, T=12, B=28;
+  const s = state.settings, n = rows.length;
+  const slow = s.min*s.pb/100, fast = slow + Math.max(s.max-s.min,0)*s.pe/100;
+  const series = [
+    {k:'real', n:'Risparmio reale', c:css('--green'), pts: rows.filter(r=>r.cum!=null).map(r=>[r.w, r.cum]), w:3},
+    {k:'fast', n:'Ritmo massimo', c:css('--orange'), pts: rows.map(r=>[r.w, fast*r.w]), w:2, o:.5},
+    {k:'slow', n:'Ritmo minimo', c:css('--teal'), pts: rows.map(r=>[r.w, slow*r.w]), w:2, o:.5}];
+  legend($('lgGrowth'), series, 'growth');
+  const vis = series.filter(x=>!hidden.growth.has(x.k));
+  const max = Math.max(1, s.goal||0, ...vis.flatMap(x=>x.pts.map(p=>p[1])));
+  const ticks = niceTicks(max), top = ticks.at(-1)||1;
+  const x = w => L + (W-L-R)*(w-1)/Math.max(1,n-1), y = v => T + (H-T-B)*(1-v/top);
+  let g = '';
+  ticks.forEach(t => g += `<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="${css('--muted')}">${short(t)}</text>`);
+  const every = Math.ceil(n/Math.floor((W-L-R)/34));
+  rows.forEach(r => { if((r.w-1)%every===0) g += `<text x="${x(r.w)}" y="${H-8}" text-anchor="middle" font-size="11" fill="${css('--muted')}">${r.w}</text>`; });
+  if (s.goal>0){ g += `<line x1="${L}" x2="${W-R}" y1="${y(s.goal)}" y2="${y(s.goal)}" stroke="${css('--muted')}" stroke-width="1.5"/><text x="${L+6}" y="${y(s.goal)-6}" font-size="12" fill="${css('--ink')}">Obiettivo ${eur0.format(s.goal)}</text>`; }
+  vis.slice().reverse().forEach(sr => { if(!sr.pts.length) return; const p = sr.pts.map(q=>`${x(q[0])},${y(q[1])}`).join(' '); const last = sr.pts.at(-1);
+    g += `<g opacity="${sr.o||1}">${sr.pts.length>1?`<polyline points="${p}" fill="none" stroke="${sr.c}" stroke-width="${sr.w}" stroke-linejoin="round"/>`:''}<circle cx="${x(last[0])}" cy="${y(last[1])}" r="4" fill="${sr.c}"><title>${sr.n}: ${eur.format(last[1])}</title></circle></g>`; });
+  if (!rows.some(r=>r.cum!=null)) g += `<text x="${W-R-6}" y="${H-B-10}" text-anchor="end" font-size="12" fill="${css('--muted')}">Inserisci le entrate per vedere la crescita</text>`;
+  el.innerHTML = `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Crescita del risparmio">${g}</svg>`;
+}
+
+function weeksChart(rows){
+  const el = $('chartWeeks'), W = Math.max(300, el.clientWidth||600), H = 220, L=48, R=12, T=12, B=28;
+  const items = [{k:'tot', n:'Risparmiato', c:css('--green')},{k:'spend', n:'Da spendere', c:css('--blue')}];
+  legend($('lgWeeks'), items, 'weeks');
+  const data = rows.filter(r=>r.E!=null || r.S!=null);
+  if (!data.length){ el.innerHTML = `<p class="muted" style="font-size:13px;margin:6px 0 0">Ancora nessuna settimana registrata per il ${year}.</p>`; return; }
+  const vis = items.filter(i=>!hidden.weeks.has(i.k));
+  const max = Math.max(1, ...data.map(r=>vis.reduce((a,i)=>a+Math.max(0,r[i.k]||0),0)));
+  const ticks = niceTicks(max), top = ticks.at(-1)||1, y = v => T+(H-T-B)*(1-v/top);
+  const band = (W-L-R)/data.length, bw = Math.max(3, Math.min(22, band*.7));
+  let g = '';
+  ticks.forEach(t => g += `<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="${css('--muted')}">${short(t)}</text>`);
+  const every = Math.ceil(30/band);
+  data.forEach((r,j) => { const x0 = L + j*band + (band-bw)/2; let base = 0;
+    vis.forEach(i => { const v = Math.max(0, r[i.k]||0); if(!v) return; const y1 = y(base+v), y2 = y(base) - (base?1.5:0); base += v; const rr = Math.min(4,bw/4,(y2-y1)/2);
+      g += `<rect x="${x0}" y="${y1}" width="${bw}" height="${Math.max(0,y2-y1)}" rx="${rr}" fill="${i.c}"><title>Sett. ${r.w} · ${i.n}: ${eur.format(v)}</title></rect>`; });
+    if (j%every===0) g += `<text x="${x0+bw/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="${css('--muted')}">${r.w}</text>`; });
+  el.innerHTML = `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Entrate per settimana">${g}</svg>`;
+}
+
+function splitChart(){
+  const s = state.settings, fix = s.min*s.pb/100, fun = s.min - fix - s.ess;
+  const items = [{n:'Spese essenziali', v:s.ess, c:css('--orange')},{n:'Risparmio fisso', v:fix, c:css('--green')},{n:'Svago e personali', v:fun, c:css('--blue')}].sort((a,b)=>b.v-a.v);
+  const el = $('chartSplit'), W = Math.max(300, el.clientWidth||600), lw = 130, vw = 110, bh = 18, gap = 18;
+  const H = items.length*(bh+gap), maxv = Math.max(1,...items.map(i=>i.v)), tot = Math.max(1, s.min);
+  let g = `<line x1="${lw}" x2="${lw}" y1="0" y2="${H}" stroke="${css('--line')}"/>`;
+  items.forEach((it,i) => { const y0 = i*(bh+gap)+gap/2, len = Math.max(0,(W-lw-vw)*Math.max(0,it.v)/maxv);
+    g += `<text x="0" y="${y0+bh/2+4}" font-size="13" fill="${css('--ink')}">${it.n}</text><rect x="${lw}" y="${y0}" width="${len}" height="${bh}" rx="4" fill="${it.c}"/><text x="${lw+len+8}" y="${y0+bh/2+4}" font-size="13" fill="${css('--muted')}">${eur.format(it.v)} · ${pct.format(it.v/tot)}</text>`; });
+  el.innerHTML = `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ripartizione">${g}</svg>`;
+}
+
+// ---------- render ----------
+function renderStats(rows){
+  const s = state.settings, done = rows.filter(r=>r.tot!=null);
+  const saved = done.reduce((a,r)=>a+r.tot,0), withE = rows.filter(r=>r.E!=null);
+  $('sSaved').textContent = eur.format(saved);
+  const p = s.goal>0 ? saved/s.goal : 0;
+  $('sBar').style.width = Math.min(100, p*100)+'%';
+  $('sGoal').textContent = s.goal>0 ? `${pct.format(p)} dell'obiettivo di ${eur0.format(s.goal)}` : '';
+  $('sWeeks').textContent = `${withE.length} / ${rows.length}`;
+  $('sAvg').textContent = withE.length ? eur.format(withE.reduce((a,r)=>a+r.E,0)/withE.length) : '—';
+  $('sSpend').textContent = eur.format(withE.reduce((a,r)=>a+(r.spend||0),0));
+  const avgSave = done.length ? saved/done.length : s.min*s.pb/100;
+  $('sProj').textContent = eur0.format(saved + avgSave*(rows.length-done.length));
+  $('t1').textContent = `Il tuo risparmio nel ${year}`;
+}
+
+function renderWeeks(rows){
+  const box = $('weeks'); box.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  rows.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'week' + (r.w===1?' first':'') + (year===now.y && r.w===now.w?' today':'');
+    div.id = 'w'+r.w;
+    div.innerHTML = `<div class="num">${r.w}<small>${dfmt.format(r.d)}</small></div>
+      <div><label>Entrata €</label><input type="number" inputmode="decimal" step="any" data-f="e" value="${r.E??''}" class="${r.hasExtra?'extra':''}"></div>
+      <div><label>Risparmio €</label><input type="number" inputmode="decimal" step="any" data-f="s" value="${r.S??''}" placeholder="${r.sug!=null?r.sug.toFixed(2).replace('.',','):''}"></div>
+      <div class="calc">${r.E!=null||r.S!=null?`<span>Da spendere <b>${r.spend!=null?eur.format(r.spend):'—'}</b></span><span class="cum">Cumulato <b>${r.cum!=null?eur.format(r.cum):'—'}</b></span>`:'<span>—</span>'}</div>`;
+    div.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => {
+      const k = key(year, r.w), rec = state.weeks[k] || {};
+      const v = inp.value.trim().replace(',', '.');
+      if (v === '') delete rec[inp.dataset.f]; else rec[inp.dataset.f] = +v;
+      if (rec.e==null && rec.s==null) delete state.weeks[k]; else state.weeks[k] = rec;
+      save(); render(true);
+    }));
+    frag.appendChild(div);
+  });
+  box.appendChild(frag);
+}
+
+function renderSettings(){
+  const s = state.settings, fix = s.min*s.pb/100;
+  [['cMin','min'],['cMax','max'],['cPb','pb'],['cPe','pe'],['cGoal','goal'],['cEss','ess']].forEach(([id,k]) => { if (document.activeElement !== $(id)) $(id).value = s[k]; });
+  $('oFix').textContent = eur.format(fix); $('oEss').textContent = eur.format(s.ess); $('oFun').textContent = eur.format(s.min-fix-s.ess);
+  $('oPmin').textContent = eur0.format(fix*52); $('oPmax').textContent = eur0.format((fix+Math.max(s.max-s.min,0)*s.pe/100)*52);
+}
+
+function render(keepWeeks){
+  $('yearLbl').textContent = year;
+  $('prevY').disabled = year <= FIRST_YEAR;
+  const rows = calc(year);
+  renderStats(rows); growthChart(rows); weeksChart(rows); splitChart(); renderSettings();
+  if (keepWeeks) {
+    rows.forEach(r => { const d = $('w'+r.w); if(!d) return; d.querySelector('.calc').innerHTML = r.E!=null||r.S!=null?`<span>Da spendere <b>${r.spend!=null?eur.format(r.spend):'—'}</b></span><span class="cum">Cumulato <b>${r.cum!=null?eur.format(r.cum):'—'}</b></span>`:'<span>—</span>';
+      const [ie, is] = d.querySelectorAll('input'); ie.className = r.hasExtra?'extra':''; is.placeholder = r.sug!=null?r.sug.toFixed(2).replace('.',','):''; });
+  } else renderWeeks(rows);
+}
+
+// ---------- events ----------
+let tab = 'panoramica';
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; tab = b.dataset.t;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on', x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on', s.id===tab));
+  $('yearbar').style.display = (tab==='panoramica'||tab==='registro') ? '' : 'none';
+  render(); if (tab==='registro' && year===now.y) setTimeout(()=>{ const t=$('w'+now.w); t && t.scrollIntoView({block:'center'}); }, 50);
+  window.scrollTo({top:0}); });
+$('prevY').onclick = () => { if (year>FIRST_YEAR){ year--; render(); } };
+$('nextY').onclick = () => { year++; render(); };
+[['cMin','min'],['cMax','max'],['cPb','pb'],['cPe','pe'],['cGoal','goal'],['cEss','ess']].forEach(([id,k]) => $(id).addEventListener('input', () => { const v = num($(id).value.replace(',', '.')); if (v==null) return; state.settings[k] = v; save(); render(true); }));
+
+function download(name, text, type){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();}, 500); }
+const stamp = () => new Date().toISOString().slice(0,10);
+$('bExport').onclick = () => { download(`piano-risparmio-backup-${stamp()}.json`, JSON.stringify(state,null,2), 'application/json'); toast('Backup scaricato'); };
+$('bImport').onclick = () => $('fImport').click();
+$('fImport').onchange = async e => { const f = e.target.files[0]; if(!f) return; try { const d = JSON.parse(await f.text()); if(!d || typeof d!=='object' || !d.weeks) throw 0; state = {settings:Object.assign({},DEF,d.settings||{}), weeks:d.weeks}; save(); render(); toast('Backup ripristinato'); } catch(err){ toast('File di backup non valido'); } e.target.value=''; };
+$('bCsv').onclick = () => { const lines = ['Anno;Settimana;Inizio;Entrata;Risparmio scelto;Consigliato;Totale risparmiato;Da spendere;Cumulato'];
+  const years = new Set(Object.keys(state.weeks).map(k=>+k.slice(0,4))); years.add(year);
+  [...years].sort().forEach(y => calc(y).forEach(r => { if (r.E==null && r.S==null) return; const f = v => v==null?'':v.toFixed(2).replace('.',','); lines.push([y,r.w,r.d.toISOString().slice(0,10),f(r.E),f(r.S),f(r.sug),f(r.tot),f(r.spend),f(r.cum)].join(';')); }));
+  download(`piano-risparmio-${stamp()}.csv`, '﻿'+lines.join('\n'), 'text/csv'); toast('CSV scaricato'); };
+$('bReset').onclick = () => { if (confirm('Vuoi cancellare tutte le entrate e ripristinare le impostazioni iniziali?')) { state = {settings:{...DEF}, weeks:{}}; save(); render(); toast('Dati azzerati'); } };
+
+let tt; function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>t.classList.remove('on'), 2200); }
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(()=>render(true), 150); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => render(true));
+render();
+})();
+</script>
+</body>
+</html>
