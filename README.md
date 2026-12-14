@@ -5,6 +5,7 @@ Web app per gestire un piano di risparmio settimanale con entrate variabili (150
 - **Registro**: inserisci l'entrata di ogni settimana e, se vuoi, quanto risparmiare. Altrimenti viene usato il risparmio consigliato (20% della base + 80% dell'extra sopra il minimo).
 - **Anni**: le settimane partono dalla prima settimana del 2027 e il conteggio riparte ogni anno; lo storico resta consultabile.
 - **Carburante e telefono**: per ogni settimana puoi segnare quanto spendi; vedi totali dell'anno, media a settimana, peso sulle entrate e un grafico dedicato.
+- **Previsione**: l'obiettivo resta fisso; la previsione a fine anno usa il ritmo delle ultime 4 settimane, con quanto serve a settimana per arrivarci e un semaforo.
 - **Grafici**: crescita del risparmio rispetto all'obiettivo, entrate per settimana, ripartizione del budget.
 - **Impostazioni**: entrata minima e massima, percentuali, obiettivo annuo, spese essenziali.
 - **Backup**: i dati restano nel browser del dispositivo; puoi scaricare un backup JSON, ripristinarlo o esportare un CSV.

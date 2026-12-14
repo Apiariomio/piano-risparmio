@@ -60,6 +60,9 @@ svg text{font-family:inherit}
 .week .calc b{color:var(--ink);font-variant-numeric:tabular-nums}
 .week .calc .cum{color:var(--blue)}
 .week .calc .free b{color:var(--green)}
+.badge{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.badge.ok{background:var(--green);color:var(--bg)}.badge.warn{background:#facc15;color:#422006}.badge.ko{background:#dc2626;color:#fff}.badge.none{background:var(--line);color:var(--muted)}
+.stat.fore{background:color-mix(in srgb,var(--blue) 10%,var(--card));border-color:transparent}
 .stat.spese{background:var(--orange-soft);border-color:transparent}
 .week .calc .cum b{color:var(--blue)}
 .today{outline:2px solid var(--orange);outline-offset:3px;border-radius:10px}
@@ -105,11 +108,12 @@ dl{margin:0} dt{font-weight:600;margin-top:12px} dd{margin:2px 0 0;color:var(--m
     <div class="stats">
       <div class="stat hero"><small>Risparmiato nell'anno</small><b id="sSaved">€0</b>
         <div class="progress"><i id="sBar" style="width:0"></i></div>
-        <small id="sGoal" style="margin-top:6px"></small></div>
+        <small id="sGoal" style="margin-top:6px"></small><span class="badge none" id="sStatus"></span></div>
       <div class="stat"><small>Settimane registrate</small><b id="sWeeks">0</b></div>
       <div class="stat"><small>Entrata media</small><b id="sAvg">€0</b></div>
-      <div class="stat"><small>Da spendere in totale</small><b id="sSpend">€0</b></div>
-      <div class="stat"><small>Proiezione a fine anno</small><b id="sProj">€0</b></div>
+      <div class="stat fore"><small>Se continui così, a fine anno</small><b id="sProj">€0</b><small id="sRate"></small></div>
+      <div class="stat fore"><small>Per l'obiettivo ti servono</small><b id="sNeed">€0</b><small>a settimana, da qui a fine anno</small></div>
+      <div class="stat" style="grid-column:1/-1"><small>Da spendere in totale</small><b id="sSpend">€0</b></div>
       <div class="stat spese"><small>⛽ Carburante nell'anno</small><b id="sFuel">€0</b><small id="sFuelAvg"></small></div>
       <div class="stat spese"><small>📱 Telefono nell'anno</small><b id="sPhone">€0</b><small id="sPhoneAvg"></small></div>
       <div class="stat spese" style="grid-column:1/-1"><small>Carburante + telefono sulle entrate dell'anno</small><b id="sShare">0%</b></div>
@@ -161,7 +165,8 @@ dl{margin:0} dt{font-weight:600;margin-top:12px} dd{margin:2px 0 0;color:var(--m
         <dt>1. Il budget parte dall'entrata minima</dt><dd>Spese e risparmio sono pensati su 150 €, così non resti mai scoperto nelle settimane più magre.</dd>
         <dt>2. Risparmio fisso</dt><dd>Appena ricevi l'entrata, sposta subito il risparmio consigliato su un conto separato.</dd>
         <dt>3. L'extra</dt><dd>Quello che supera l'entrata minima è extra: la quota impostata va nei risparmi, il resto è un piccolo premio per te.</dd>
-        <dt>4. Ogni anno riparte</dt><dd>Le settimane partono dal 2027 e il conteggio ricomincia da zero a ogni nuovo anno. Lo storico resta: cambia anno con le frecce in alto.</dd>
+        <dt>4. Previsione che si adatta</dt><dd>L'obiettivo resta fisso. Il tuo <b>ritmo</b> è la media del risparmio delle ultime 4 settimane: se per qualche settimana risparmi meno, la previsione scende subito, e se recuperi risale. "Per l'obiettivo ti servono" ti dice quanto mettere da parte ogni settimana da qui a fine anno. Il semaforo: 🟢 in linea, 🟡 poco sotto (entro il 10%), 🔴 non ci arrivi.</dd>
+        <dt>5. Ogni anno riparte</dt><dd>Le settimane partono dal 2027 e il conteggio ricomincia da zero a ogni nuovo anno. Lo storico resta: cambia anno con le frecce in alto.</dd>
       </dl>
     </div>
     <div class="card"><h2>Registro</h2>
@@ -179,7 +184,7 @@ dl{margin:0} dt{font-weight:600;margin-top:12px} dd{margin:2px 0 0;color:var(--m
     </div>
     <div class="card"><h2>Grafici</h2>
       <dl>
-        <dt>Il tuo risparmio</dt><dd>Linea verde: il risparmio reale. Linee arancio e azzurra: dove arriveresti risparmiando sempre al massimo o al minimo. La linea grigia è l'obiettivo. Tocca la legenda per nascondere una linea.</dd>
+        <dt>Il tuo risparmio</dt><dd>Linea verde: il risparmio reale. Linea arancione: dove arrivi a fine anno se continui con il ritmo delle ultime 4 settimane. La linea grigia è l'obiettivo: se l'arancione la supera, ci arrivi. Tocca la legenda per nascondere una linea.</dd>
         <dt>Come hai usato le entrate</dt><dd>Una barra per settimana: in verde la parte risparmiata, in blu quella da spendere.</dd>
         <dt>Carburante e telefono</dt><dd>Una barra per ogni settimana in cui hai segnato delle spese: arancione il carburante, viola il telefono. Nelle schede arancioni in alto trovi i totali dell'anno, la media a settimana e quanto pesano sulle entrate.</dd>
         <dt>Come si divide la settimana minima</dt><dd>La ripartizione dell'entrata minima tra risparmio, spese essenziali e svago.</dd>
@@ -249,11 +254,10 @@ function legend(el, items, group){
 function growthChart(rows){
   const el = $('chartGrowth'), W = Math.max(300, el.clientWidth||600), H = 240, L=48, R=12, T=12, B=28;
   const s = state.settings, n = rows.length;
-  const slow = s.min*s.pb/100, fast = slow + Math.max(s.max-s.min,0)*s.pe/100;
+  const f = forecastOf(rows), v0 = f.last ? f.last.cum : 0;
   const series = [
     {k:'real', n:'Risparmio reale', c:css('--green'), pts: rows.filter(r=>r.cum!=null).map(r=>[r.w, r.cum]), w:3},
-    {k:'fast', n:'Ritmo massimo', c:css('--orange'), pts: rows.map(r=>[r.w, fast*r.w]), w:2, o:.5},
-    {k:'slow', n:'Ritmo minimo', c:css('--teal'), pts: rows.map(r=>[r.w, slow*r.w]), w:2, o:.5}];
+    {k:'fore', n:'Se continui così', c:css('--orange'), pts: rows.filter(r=>r.w>=Math.max(1,f.lastW)).map(r=>[r.w, v0 + f.rate*(r.w-f.lastW)]), w:2, o:.6}];
   legend($('lgGrowth'), series, 'growth');
   const vis = series.filter(x=>!hidden.growth.has(x.k));
   const max = Math.max(1, s.goal||0, ...vis.flatMap(x=>x.pts.map(p=>p[1])));
@@ -301,6 +305,18 @@ function splitChart(){
   el.innerHTML = `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ripartizione">${g}</svg>`;
 }
 
+// ---------- previsione ----------
+function forecastOf(rows){
+  const s = state.settings, done = rows.filter(r=>r.tot!=null);
+  const saved = done.reduce((a,r)=>a+r.tot,0);
+  const last = done.length ? done.at(-1) : null, lastW = last ? last.w : 0, left = rows.length - lastW;
+  const recent = done.slice(-4), has = recent.length > 0;
+  const rate = has ? recent.reduce((a,r)=>a+r.tot,0)/recent.length : s.min*s.pb/100;
+  const end = saved + rate*left;
+  const need = left>0 ? Math.max(0,(s.goal-saved)/left) : 0;
+  return {saved, lastW, last, left, rate, end, need, has, k: recent.length};
+}
+
 // ---------- render ----------
 function renderStats(rows){
   const s = state.settings, done = rows.filter(r=>r.tot!=null);
@@ -312,8 +328,15 @@ function renderStats(rows){
   $('sWeeks').textContent = `${withE.length} / ${rows.length}`;
   $('sAvg').textContent = withE.length ? eur.format(withE.reduce((a,r)=>a+r.E,0)/withE.length) : '—';
   $('sSpend').textContent = eur.format(withE.reduce((a,r)=>a+(r.spend||0),0));
-  const avgSave = done.length ? saved/done.length : s.min*s.pb/100;
-  $('sProj').textContent = eur0.format(saved + avgSave*(rows.length-done.length));
+  const f = forecastOf(rows);
+  $('sProj').textContent = eur0.format(f.end);
+  $('sRate').textContent = f.has ? `ritmo: ${eur.format(f.rate)} a settimana (ultime ${f.k})` : 'ancora nessun dato: uso il risparmio fisso';
+  $('sNeed').textContent = eur.format(f.need);
+  const st = $('sStatus');
+  if (!f.has) { st.className = 'badge none'; st.textContent = '⚪ Inserisci le prime settimane'; }
+  else if (!(s.goal>0) || f.end >= s.goal) { st.className = 'badge ok'; st.textContent = '🟢 In linea: con questo ritmo ci arrivi'; }
+  else if (f.end >= 0.9*s.goal) { st.className = 'badge warn'; st.textContent = '🟡 Poco sotto: alza un po\' il risparmio'; }
+  else { st.className = 'badge ko'; st.textContent = '🔴 Con questo ritmo non ci arrivi'; }
   $('t1').textContent = `Il tuo risparmio nel ${year}`;
   $('t3').textContent = `Carburante e telefono nel ${year}`;
   const fuel = rows.reduce((a,r)=>a+(r.C||0),0), phone = rows.reduce((a,r)=>a+(r.T||0),0), inc = withE.reduce((a,r)=>a+r.E,0), nW = withE.length;
