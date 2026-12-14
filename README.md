@@ -6,7 +6,7 @@ Web app per gestire un piano di risparmio settimanale con entrate variabili (150
 - **Anni**: le settimane partono dalla prima settimana del 2027 e il conteggio riparte ogni anno; lo storico resta consultabile.
 - **Carburante e telefono**: per ogni settimana puoi segnare quanto spendi; vedi totali dell'anno, media a settimana, peso sulle entrate e un grafico dedicato.
 - **Previsione**: l'obiettivo resta fisso; la previsione a fine anno usa il ritmo delle ultime 4 settimane, con quanto serve a settimana per arrivarci e un semaforo.
-- **Miele 🍯**: registra le vendite di miele; la quota da risparmiare (80% di partenza) si somma al risparmio dell'anno nella settimana della vendita.
+- **Entrata miele 🍯**: un solo importo per anno (l'incasso totale del miele); la quota da risparmiare (80% di partenza) si somma al risparmio dell'anno.
 - **Grafici**: crescita del risparmio rispetto all'obiettivo, entrate per settimana, ripartizione del budget.
 - **Impostazioni**: entrata minima e massima, percentuali, obiettivo annuo, spese essenziali.
 - **Backup**: i dati restano nel browser del dispositivo; puoi scaricare un backup JSON, ripristinarlo o esportare un CSV.
