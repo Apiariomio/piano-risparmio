@@ -82,7 +82,7 @@ input[type=range]{accent-color:var(--rosa);padding:0}
     </div>
     <div style="display:grid;gap:10px;margin-top:12px">
       <div><label>Bici</label><div class="chips" id="cBike"></div></div>
-      <div><label>Terreno</label><div class="chips" id="cTer"></div></div>
+      <label>Terreno<select id="fTer"></select></label>
       <div><label>Meteo</label><div class="chips" id="cMet"></div></div>
       <label><span>Sforzo: <b id="effV" style="color:var(--ink)">5</b>/10</span><input type="range" min="1" max="10" value="5" id="fEff"></label>
       <label>Percorso / note<input id="fNote" placeholder="es. Civita e ritorno"></label>
@@ -173,7 +173,7 @@ th{font-size:13px;color:var(--mute);font-weight:600}th:first-child,td:first-chil
       <label>Il tuo peso (kg, per le calorie)<input id="sWeight" inputmode="numeric"></label></div>
       <div style="display:grid;gap:12px;margin-top:12px">
       <label>Bici (separate da virgola)<input id="sBikes"></label>
-      <label>Terreni<input id="sTer"></label><label>Meteo<input id="sMet"></label></div>
+      <div id="terBox" style="display:grid;gap:12px"></div><label>Terreni (altre bici)<input id="sTer"></label><label>Meteo<input id="sMet"></label></div>
       <button class="pri" style="margin-top:14px" type="submit">Salva impostazioni</button></form>
     <div class="panel"><h2>Excel e backup</h2>
       <p class="mute" style="margin-top:0">Copia le uscite e incollale in Excel (colonna A del foglio Uscite), oppure incolla qui righe copiate da Excel per importarle. Ordine colonne: Data, Bici, Note, Terreno, Meteo, Km, Tempo, Dislivello, Sforzo.</p>
@@ -199,7 +199,9 @@ const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${Str
 const hm=m=>`${Math.floor(m/60)}:${String(Math.round(m%60)).padStart(2,'0')}`;
 const parseT=s=>{s=String(s).trim().replace('.',':');if(!s)return 0;if(s.includes(':')){const[h,m]=s.split(':').map(Number);return h*60+(m||0)}const n=+s.replace(',','.');return n<=10?n*60:n};
 const num=s=>+String(s??'').replace(',','.')||0;
-const DEF={goal:3000,mgoal:6,weight:75,bikes:['E-Bike','Gravel'],terrains:['Asfalto','Sterrato','Misto'],weathers:['Caldo','Freddo','Ottimale','Pioggia','Vento']};
+const DEF={goal:3000,mgoal:6,weight:75,bikes:['E-Bike','Gravel'],terrains:['Asfalto','Sterrato','Misto'],weathers:['Caldo','Freddo','Ottimale','Pioggia','Vento'],terrainByBike:{'E-Bike':['30% sterrato','50% sterrato','70% sterrato'],'Gravel':['40% asfalto','60% asfalto','80% asfalto','100% asfalto']}};
+const MTB=['30% sterrato','50% sterrato','70% sterrato'],GRV=['40% asfalto','60% asfalto','80% asfalto','100% asfalto'];
+function terrList(b){const t=cfg.terrainByBike||{};if(t[b]&&t[b].length)return t[b];if(/mtb|e-?bike|mountain/i.test(b||''))return MTB;if(/gravel/i.test(b||''))return GRV;return cfg.terrains}
 let rides=[],maint=[],cfg={...DEF},db=null,local=false,edit=null,by='bike';
 const sel={bike:'',terrain:'',weather:''};
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
@@ -269,8 +271,11 @@ function renderHero(){
 
 /* ---------- form ---------- */
 function chips(el,key,list){$(el).innerHTML=list.map(v=>`<button type="button" aria-pressed="${sel[key]===v}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
-  $(el).onclick=e=>{const b=e.target.closest('button');if(!b)return;sel[key]=b.dataset.v;chips(el,key,list);live()}}
-function renderChips(){chips('#cBike','bike',cfg.bikes);chips('#cTer','terrain',cfg.terrains);chips('#cMet','weather',cfg.weathers)}
+  $(el).onclick=e=>{const b=e.target.closest('button');if(!b)return;sel[key]=b.dataset.v;if(key==='bike'&&!terrList(sel.bike).includes(sel.terrain))sel.terrain='';chips(el,key,list);if(key==='bike')renderTer();live()}}
+function renderTer(){const L=terrList(sel.bike),opts=[...L];if(sel.terrain&&!opts.includes(sel.terrain))opts.push(sel.terrain);
+  $('#fTer').innerHTML='<option value="">— scegli —</option>'+opts.map(v=>`<option${v===sel.terrain?' selected':''}>${esc(v)}</option>`).join('')}
+$('#fTer').onchange=e=>{sel.terrain=e.target.value};
+function renderChips(){chips('#cBike','bike',cfg.bikes);renderTer();chips('#cMet','weather',cfg.weathers)}
 function live(){const km=num($('#fKm').value),min=parseT($('#fTime').value),el=num($('#fElev').value),e=+$('#fEff').value;
   $('#effV').textContent=e;const[i,c]=inten(e);
   $('#live').innerHTML=`<span>${min&&km?nf(km/(min/60),1):'—'} km/h</span><span>${km&&el?nf(el/km,1):'—'} m/km</span><span><i class="dot" style="background:${c}"></i>${i}</span>`}
@@ -332,7 +337,7 @@ function renderStats(){drawWeeks();
     ['Più tempo in sella',r=>r.min,r=>hm(r.min)],['Più ripida',r=>r.km?r.elev/r.km:0,r=>nf(r.elev/r.km,1)+' m/km']];
   $('#recs').innerHTML=rides.length?R.map(([l,f,v])=>{const b=rides.reduce((a,x)=>f(x)>f(a)?x:a);const d=pd(b.date);
     return `<div class="rec"><div>${l}</div><b class="num">${v(b)}</b><span>${d.getDate()} ${MESI[d.getMonth()]} ${d.getFullYear()} · ${esc(b.bike)} · ${esc(b.note)}</span></div>`}).join(''):'<p class="mute">I record compaiono dalla prima uscita.</p>';
-  const keys={bike:['Bici',cfg.bikes],terrain:['Terreno',cfg.terrains],weather:['Meteo',cfg.weathers]};
+  const keys={bike:['Bici',cfg.bikes],terrain:['Terreno',[...new Set(cfg.bikes.flatMap(terrList))]],weather:['Meteo',cfg.weathers]};
   $('#byTabs').innerHTML=Object.entries(keys).map(([k,[l]])=>`<button type="button" aria-pressed="${by===k}" data-k="${k}">${l}</button>`).join('');
   const [lab,list]=keys[by],vals=[...new Set([...list,...rides.map(r=>r[by]).filter(Boolean)])];
   const rows=vals.map(v=>{const a=rides.filter(r=>r[by]===v),km=sum(a,r=>r.km),mn=sum(a,r=>r.min),el=sum(a,r=>r.elev);return{v,n:a.length,km,mn,el,eff:a.length?sum(a,r=>r.effort)/a.length:0}});
@@ -369,9 +374,9 @@ $('#mStd').onclick=async()=>{const add=[];for(const b of cfg.bikes)for(const[c,k
 
 /* ---------- impostazioni / Excel ---------- */
 const split=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
-function renderSettings(){$('#sGoal').value=cfg.goal;$('#sMgoal').value=cfg.mgoal;$('#sWeight').value=cfg.weight||DEF.weight;$('#sBikes').value=cfg.bikes.join(', ');$('#sTer').value=cfg.terrains.join(', ');$('#sMet').value=cfg.weathers.join(', ');
+function renderSettings(){$('#sGoal').value=cfg.goal;$('#sMgoal').value=cfg.mgoal;$('#sWeight').value=cfg.weight||DEF.weight;$('#sBikes').value=cfg.bikes.join(', ');$('#sTer').value=cfg.terrains.join(', ');$('#terBox').innerHTML=cfg.bikes.map((b,i)=>`<label>Terreni ${esc(b)} (tendina)<input data-tb="${i}" value="${esc(terrList(b).join(', '))}"></label>`).join('');$('#sMet').value=cfg.weathers.join(', ');
   $('#fb').innerHTML='<option value="">Tutte le bici</option>'+cfg.bikes.map(b=>`<option>${esc(b)}</option>`).join('')}
-$('#sForm').onsubmit=async e=>{e.preventDefault();cfg={goal:num($('#sGoal').value)||DEF.goal,mgoal:num($('#sMgoal').value)||DEF.mgoal,weight:num($('#sWeight').value)||DEF.weight,bikes:split($('#sBikes').value),terrains:split($('#sTer').value),weathers:split($('#sMet').value)};
+$('#sForm').onsubmit=async e=>{e.preventDefault();cfg={goal:num($('#sGoal').value)||DEF.goal,mgoal:num($('#sMgoal').value)||DEF.mgoal,weight:num($('#sWeight').value)||DEF.weight,bikes:split($('#sBikes').value),terrains:split($('#sTer').value),weathers:split($('#sMet').value),terrainByBike:(()=>{const old=cfg.bikes,o={};document.querySelectorAll('#terBox input').forEach(inp=>{const b=old[+inp.dataset.tb];if(b)o[b]=split(inp.value)});return o})()};
   renderAll();renderChips();toast('Impostazioni salvate');await putCfg()};
 $('#copyCsv').onclick=async()=>{const L=[...rides].sort((a,b)=>a.date<b.date?-1:1).map(r=>{const d=pd(r.date);
   return [`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`,r.bike,r.note,r.terrain,r.weather,String(r.km).replace('.',','),hm(r.min),r.elev,r.effort].join('\t')});
