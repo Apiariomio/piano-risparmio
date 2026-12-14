@@ -13,3 +13,7 @@ Web app per gestire un piano di risparmio settimanale con entrate variabili (150
 - **Backup**: i dati restano nel browser del dispositivo; puoi scaricare un backup JSON, ripristinarlo o esportare un CSV.
 
 È un singolo file `index.html`, senza dipendenze: basta aprirlo o pubblicarlo con GitHub Pages.
+
+## Diario di bici
+
+Nella cartella `bici/` c'è anche la web app *Diario di bici*: https://apiariomio.github.io/piano-risparmio/bici/

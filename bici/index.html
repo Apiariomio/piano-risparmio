@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e6007e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Diario bici">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Diario di bici</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sportivo, asciutto, da libro di corsa. IDEA: il profilo altimetrico di una tappa del Giro.
+   PICTURE: la stagione come profilo di tappa: km cumulati in rosa, linea del ritmo-obiettivo, traguardo.
+   COLOUR/TYPE: maglia rosa #e6007e su bianco carta e inchiostro asfalto; Barlow Condensed + Barlow.
+   LAYOUT: profilo a tutta larghezza in testa, numeri sotto, poi schede Uscite/Statistiche/Manutenzione/Impostazioni. */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f5,#151217);--card:light-dark(#fff,#201b23);--ink:light-dark(#1d1720,#f3eef2);--mute:light-dark(#6d6470,#a89fab);--line:light-dark(#e8e0e4,#352e39);--rosa:#e6007e;--rosa2:light-dark(#ffd6ea,#4a1131);--asf:light-dark(#3b3540,#cfc6d2);--g:#2b9a66;--y:#d08700;--r:#d6293e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(18px,3vw,40px) max(4vw,14px)}.wrap{max-width:1240px;margin:auto}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--rosa);outline-offset:2px}
+.pri{background:var(--rosa);border-color:var(--rosa);color:#fff;font-weight:600}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}.mute{color:var(--mute)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header.band{padding-bottom:6px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(34px,6vw,52px);font-weight:800;letter-spacing:-.01em}
+header h1 span{color:var(--rosa)}
+#sync{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+#sync i{width:8px;height:8px;border-radius:50%;background:var(--mute);display:inline-block}
+.hero{display:grid;gap:12px}
+#profile{min-height:clamp(220px,32vw,340px);background:var(--card);border:1px solid var(--line);border-radius:16px}
+#heroLine{font-size:clamp(18px,2.4vw,22px);font-family:"Barlow Condensed";font-weight:600}
+#heroLine b{color:var(--rosa);font-size:1.5em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi small{display:block;font-size:13px;color:var(--mute)}.kpi .big{font-size:30px;font-weight:700}
+.kpi em{font-style:normal;font-size:13px;color:var(--mute)}
+</style>
+<header class="band wrap"><h1>Diario di <span>bici</span></h1><div id="sync"><i></i><span>Caricamento…</span></div></header>
+<section class="band wrap hero" style="padding-top:8px">
+  <div id="heroLine">Carico la stagione…</div>
+  <div class="fig" id="profile"><svg id="profSvg" role="img" aria-label="Profilo della stagione: km cumulati e ritmo obiettivo"></svg></div>
+  <div class="kpis" id="kpis"></div>
+</section>
+
+<style>
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:6px max(4vw,14px)}
+nav.tabs a{flex:none;padding:10px 14px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.view{display:none}.view.on{display:block}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel h2{font-size:26px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+input,select,textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:38px;border-radius:999px;padding:0 12px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#live{display:flex;flex-wrap:wrap;gap:8px 20px;font-family:"Barlow Condensed";font-size:20px;font-weight:600;padding:10px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=range]{accent-color:var(--rosa);padding:0}
+</style>
+<nav class="tabs" aria-label="Sezioni"><a href="#uscite">Uscite</a><a href="#statistiche">Statistiche</a><a href="#manutenzione">Manutenzione</a><a href="#impostazioni">Impostazioni</a></nav>
+
+<section class="band wrap view" id="v-uscite">
+  <form class="panel" id="form" autocomplete="off">
+    <div class="row" style="justify-content:space-between"><h2 id="formTitle">Nuova uscita</h2><button type="button" id="cancelEdit" hidden>Annulla modifica</button></div>
+    <div class="grid">
+      <label>Data<input type="date" id="fDate" required></label>
+      <label>Distanza (km)<input id="fKm" inputmode="decimal" placeholder="es. 42,5" required></label>
+      <label>Tempo (h:mm)<input id="fTime" inputmode="numeric" placeholder="es. 1:50" required></label>
+      <label>Dislivello (m)<input id="fElev" inputmode="numeric" placeholder="es. 650"></label>
+    </div>
+    <div style="display:grid;gap:10px;margin-top:12px">
+      <div><label>Bici</label><div class="chips" id="cBike"></div></div>
+      <div><label>Terreno</label><div class="chips" id="cTer"></div></div>
+      <div><label>Meteo</label><div class="chips" id="cMet"></div></div>
+      <label><span>Sforzo: <b id="effV" style="color:var(--ink)">5</b>/10</span><input type="range" min="1" max="10" value="5" id="fEff"></label>
+      <label>Percorso / note<input id="fNote" placeholder="es. Civita e ritorno"></label>
+    </div>
+    <div id="live" aria-live="polite"></div>
+    <button class="pri" type="submit" id="saveBtn">Salva uscita</button>
+  </form>
+
+  <div class="row" style="margin:22px 0 10px"><h2 style="font-size:28px;margin-right:auto">Le tue uscite</h2>
+    <input id="q" placeholder="Cerca percorso…" style="width:auto;flex:1 1 180px">
+    <select id="fb" style="width:auto"><option value="">Tutte le bici</option></select></div>
+  <div id="list"></div>
+</section>
+
+<style>
+.month h3{font-size:20px;margin:18px 0 6px;display:flex;justify-content:space-between;gap:10px;color:var(--mute)}
+.ride{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:6px;cursor:pointer;text-align:left;width:100%}
+.ride .d{font-family:"Barlow Condensed";font-weight:700;font-size:26px;line-height:1;text-align:center}
+.ride .d small{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.ride .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ride .m{font-size:13px;color:var(--mute)}
+.ride .k{font-family:"Barlow Condensed";font-size:24px;font-weight:700;text-align:right}
+.ride .k small{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:none;gap:10px;align-items:center;z-index:9;max-width:92vw}
+#toast button{background:transparent;color:var(--rosa);border:0;font-weight:700}
+</style>
+
+<style>
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:13px;color:var(--mute);font-weight:600}th:first-child,td:first-child{text-align:left;white-space:nowrap}
+.bar{height:6px;background:var(--rosa2);border-radius:3px;margin-top:4px}.bar i{display:block;height:100%;background:var(--rosa);border-radius:3px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.rec{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rec b{font-family:"Barlow Condensed";font-size:24px;color:var(--rosa)}.rec span{font-size:13px;color:var(--mute);grid-column:1/-1}
+#weeks{min-height:220px}
+</style>
+<section class="band wrap view" id="v-statistiche">
+  <div class="two">
+    <div class="panel"><h2>Km per settimana</h2><p class="mute" id="streak" style="margin:0 0 6px"></p><div class="fig" id="weeks"><svg id="wkSvg" role="img" aria-label="Km nelle ultime 16 settimane"></svg></div></div>
+    <div class="panel"><h2>Record personali</h2><div id="recs"></div></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2>Riepilogo</h2>
+    <div class="chips" id="byTabs"></div></div><div class="scroll"><table id="byTbl"></table></div></div>
+  <div class="panel" style="margin-top:14px"><h2>Mese per mese</h2><div class="scroll"><table id="moTbl"></table></div></div>
+</section>
+
+<style>
+.mi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.mi .st{font-weight:700;white-space:nowrap}
+</style>
+<section class="band wrap view" id="v-manutenzione">
+  <div class="panel"><h2>Manutenzione</h2>
+    <p class="mute" style="margin-top:0">Per ogni componente indica la data dell'ultimo intervento e ogni quanti km rifarlo: i km si contano da soli con le uscite di quella bici.</p>
+    <div id="mList"></div>
+    <form id="mForm" class="grid" style="margin-top:14px;align-items:end">
+      <label>Bici<select id="mBike"></select></label>
+      <label>Componente<input id="mComp" placeholder="es. Catena" required></label>
+      <label>Ultimo intervento<input type="date" id="mDate" required></label>
+      <label>Ogni (km)<input id="mInt" inputmode="numeric" placeholder="es. 3000" required></label>
+      <button class="pri" type="submit">Aggiungi</button>
+    </form>
+    <button type="button" id="mStd" style="margin-top:10px">Aggiungi componenti standard per ogni bici</button>
+  </div>
+</section>
+
+<section class="band wrap view" id="v-impostazioni">
+  <div class="two">
+    <form class="panel" id="sForm"><h2>Obiettivi e liste</h2>
+      <div class="grid"><label>Obiettivo km annuale<input id="sGoal" inputmode="numeric"></label>
+      <label>Uscite al mese (obiettivo)<input id="sMgoal" inputmode="numeric"></label></div>
+      <div style="display:grid;gap:12px;margin-top:12px">
+      <label>Bici (separate da virgola)<input id="sBikes"></label>
+      <label>Terreni<input id="sTer"></label><label>Meteo<input id="sMet"></label></div>
+      <button class="pri" style="margin-top:14px" type="submit">Salva impostazioni</button></form>
+    <div class="panel"><h2>Excel e backup</h2>
+      <p class="mute" style="margin-top:0">Copia le uscite e incollale in Excel (colonna A del foglio Uscite), oppure incolla qui righe copiate da Excel per importarle. Ordine colonne: Data, Bici, Note, Terreno, Meteo, Km, Tempo, Dislivello, Sforzo.</p>
+      <div class="row"><button id="copyCsv">Copia tutte le uscite</button></div>
+      <textarea id="imp" rows="5" style="margin-top:12px" placeholder="01/12/2026	Gravel	Civita e ritorno	Asfalto	Freddo	44	2:01	480	6"></textarea>
+      <div class="row" style="margin-top:8px"><button id="impBtn">Importa righe</button><span class="mute" id="impMsg"></span></div>
+      <h3 style="font-size:22px;margin:18px 0 6px">Backup completo</h3>
+      <p class="mute" style="margin-top:0">I dati restano salvati su questo telefono. Scarica un backup ogni tanto: contiene uscite, manutenzione e impostazioni, e ti serve per spostarli su un altro dispositivo.</p>
+      <div class="row"><button class="pri" id="bkDown">Scarica backup</button><button id="bkUp">Ripristina backup</button></div>
+      <input type="file" id="bkFile" accept="application/json,.json" hidden>
+    </div>
+  </div>
+</section>
+<div id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Annulla</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'], GG=['dom','lun','mar','mer','gio','ven','sab'];
+const nf=(n,d=0)=>Number(n||0).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const hm=m=>`${Math.floor(m/60)}:${String(Math.round(m%60)).padStart(2,'0')}`;
+const parseT=s=>{s=String(s).trim().replace('.',':');if(!s)return 0;if(s.includes(':')){const[h,m]=s.split(':').map(Number);return h*60+(m||0)}const n=+s.replace(',','.');return n<=10?n*60:n};
+const num=s=>+String(s??'').replace(',','.')||0;
+const DEF={goal:3000,mgoal:6,bikes:['E-Bike','Gravel'],terrains:['Asfalto','Sterrato','Misto'],weathers:['Caldo','Freddo','Ottimale','Pioggia','Vento']};
+let rides=[],maint=[],cfg={...DEF},db=null,local=false,edit=null,by='bike';
+const sel={bike:'',terrain:'',weather:''};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const spd=r=>r.min>0?r.km/(r.min/60):0;
+const inten=e=>e<=4?['Agile','var(--g)']:e<=7?['Intenso','var(--y)']:['Fuorigiri','var(--r)'];
+
+/* ---------- archivio ---------- */
+const LS='diario-bici-v1';
+const lsLoad=()=>{try{const o=JSON.parse(localStorage.getItem(LS)||'{}');rides=o.rides||[];maint=o.maint||[];cfg={...DEF,...(o.cfg||{})}}catch(e){}};
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify({rides,maint,cfg}))}catch(e){}};
+const setSync=(t,c)=>{$('#sync span').textContent=t;$('#sync i').style.background=c};
+async function put(coll,obj){if(db){try{await db.collection(coll).doc(obj.id).set(obj)}catch(e){fail(e)}}else lsSave()}
+async function del(coll,id){if(db){try{await db.collection(coll).doc(id).delete()}catch(e){fail(e)}}else lsSave()}
+async function putCfg(){if(db){try{await db.doc('cfg/main').set(cfg)}catch(e){fail(e)}}else lsSave()}
+const fail=e=>setSync(e&&e.code==='quota_exceeded'?'Spazio esaurito: elimina vecchie uscite':'Salvataggio non riuscito, riprova','var(--r)');
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---------- calcoli ---------- */
+const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
+const yearRides=y=>rides.filter(r=>pd(r.date).getFullYear()===y);
+function monday(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x}
+
+/* ---------- testa: profilo di tappa ---------- */
+function drawProfile(){
+  const s=$('#profSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const y=today().getFullYear(),start=new Date(y,0,1),end=new Date(y+1,0,1),days=(end-start)/864e5;
+  const yr=yearRides(y).sort((a,b)=>a.date<b.date?-1:1);
+  const tot=sum(yr,r=>r.km),goal=+cfg.goal||1,maxY=Math.max(goal,tot)*1.08;
+  const P={l:14,r:14,t:28,b:30},iw=W-P.l-P.r,ih=H-P.t-P.b;
+  const X=d=>P.l+iw*((d-start)/864e5)/days,Y=v=>P.t+ih*(1-v/maxY);
+  let c=0,pts=[[X(start),Y(0)]];
+  for(const r of yr){const x=X(pd(r.date));pts.push([x,Y(c)]);c+=+r.km;pts.push([x,Y(c)])}
+  const tx=X(today());pts.push([tx,Y(c)]);
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const area=line+` L${tx.toFixed(1)} ${Y(0)} Z`;
+  const narrow=W<520;let g='';
+  for(let m=0;m<12;m++){const x=X(new Date(y,m,1));g+=`<line x1="${x}" x2="${x}" y1="${P.t}" y2="${Y(0)}" stroke="var(--line)"/>`;
+    if(!narrow||m%3===0)g+=`<text x="${x+4}" y="${H-10}" font-size="12" fill="var(--mute)">${MESI[m]}</text>`}
+  const gy=Y(goal);
+  g+=`<line x1="${X(start)}" y1="${Y(0)}" x2="${X(end)}" y2="${gy}" stroke="var(--asf)" stroke-dasharray="5 5" stroke-width="1.5"/>`;
+  g+=`<text x="${W-P.r}" y="${gy-8}" text-anchor="end" font-size="13" font-weight="600" fill="var(--asf)">Obiettivo ${nf(goal)} km</text>`;
+  g+=`<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6007e" stop-opacity=".55"/><stop offset="1" stop-color="#e6007e" stop-opacity=".08"/></linearGradient></defs>`;
+  g+=`<path d="${area}" fill="url(#pg)"/><path d="${line}" fill="none" stroke="#e6007e" stroke-width="3" stroke-linejoin="round"/>`;
+  g+=`<line x1="${X(start)}" x2="${X(end)}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="2"/>`;
+  const ty=Y(c),lab=`${nf(c,0)} km`,anchor=tx>W-120?'end':'start';
+  g+=`<circle cx="${tx}" cy="${ty}" r="6" fill="var(--card)" stroke="#e6007e" stroke-width="3"/><text x="${tx+(anchor==='end'?-10:10)}" y="${ty-10}" text-anchor="${anchor}" font-family="Barlow Condensed" font-weight="700" font-size="22" fill="var(--ink)">${lab}</text>`;
+  if(!yr.length)g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)">Nessuna uscita nel ${y}: la tappa parte dalla prossima</text>`;
+  s.innerHTML=g;
+}
+function renderHero(){
+  const t=today(),y=t.getFullYear(),yr=yearRides(y),tot=sum(yr,r=>r.km),goal=+cfg.goal||0;
+  const left=(new Date(y+1,0,1)-t)/864e5,firstD=yr.length?Math.min(...yr.map(r=>pd(r.date))):+t;
+  const from=Math.max(+new Date(y,0,1),firstD),elapsed=(t-from)/864e5+1;
+  const proj=elapsed>0?tot/elapsed*((new Date(y+1,0,1)-from)/864e5):0;
+  const need=goal>tot&&left>0?(goal-tot)/(left/7):0;
+  $('#heroLine').innerHTML=`<b class="num">${nf(tot,0)} km</b> nel ${y} · ${goal?Math.round(tot/goal*100)+'% dell\'obiettivo':''}${need?` · servono <span class="num">${nf(need,0)} km</span> a settimana per arrivarci`:goal&&tot>=goal?' · obiettivo raggiunto 🎉':''}`;
+  const m0=new Date(y,t.getMonth(),1),mo=rides.filter(r=>pd(r.date)>=m0),wk=rides.filter(r=>pd(r.date)>=monday(t));
+  const last=rides.length?rides.reduce((a,b)=>a.date>b.date?a:b):null,ago=last?Math.round((t-pd(last.date))/864e5):null;
+  const all=sum(rides,r=>r.km),mins=sum(rides,r=>r.min);
+  const K=[['Questa settimana',nf(sum(wk,r=>r.km),1)+' km',`${wk.length} uscite`],['Questo mese',nf(sum(mo,r=>r.km),1)+' km',`${mo.length} di ${cfg.mgoal} uscite`],
+    ['Proiezione fine anno',nf(proj,0)+' km','al ritmo attuale'],['Ore in sella',hm(mins),`${rides.length} uscite in totale`],
+    ['Dislivello',nf(sum(rides,r=>r.elev))+' m',`${nf(all,0)} km totali`],['Vel. media',nf(mins?all/(mins/60):0,1)+' km/h','pesata sul tempo'],
+    ['Ultima uscita',last?(ago===0?'Oggi':ago===1?'Ieri':ago+' giorni fa'):'—',last?esc(last.note||last.bike):'']];
+  $('#kpis').innerHTML=K.map(k=>`<div class="kpi"><small>${k[0]}</small><div class="big num">${k[1]}</div><em>${k[2]}</em></div>`).join('');
+  drawProfile();
+}
+
+/* ---------- form ---------- */
+function chips(el,key,list){$(el).innerHTML=list.map(v=>`<button type="button" aria-pressed="${sel[key]===v}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
+  $(el).onclick=e=>{const b=e.target.closest('button');if(!b)return;sel[key]=b.dataset.v;chips(el,key,list);live()}}
+function renderChips(){chips('#cBike','bike',cfg.bikes);chips('#cTer','terrain',cfg.terrains);chips('#cMet','weather',cfg.weathers)}
+function live(){const km=num($('#fKm').value),min=parseT($('#fTime').value),el=num($('#fElev').value),e=+$('#fEff').value;
+  $('#effV').textContent=e;const[i,c]=inten(e);
+  $('#live').innerHTML=`<span>${min&&km?nf(km/(min/60),1):'—'} km/h</span><span>${km&&el?nf(el/km,1):'—'} m/km</span><span><i class="dot" style="background:${c}"></i>${i}</span>`}
+function resetForm(){edit=null;$('#form').reset();$('#fDate').value=iso(today());$('#fEff').value=5;
+  try{sel.bike=localStorage.getItem(LS+'b')||cfg.bikes[0]||''}catch(e){sel.bike=cfg.bikes[0]||''}
+  sel.terrain='';sel.weather='';$('#formTitle').textContent='Nuova uscita';$('#saveBtn').textContent='Salva uscita';$('#cancelEdit').hidden=true;renderChips();live()}
+function loadForm(r){edit=r.id;$('#fDate').value=r.date;$('#fKm').value=String(r.km).replace('.',',');$('#fTime').value=hm(r.min);$('#fElev').value=r.elev||'';
+  $('#fEff').value=r.effort||5;$('#fNote').value=r.note||'';Object.assign(sel,{bike:r.bike,terrain:r.terrain,weather:r.weather});
+  $('#formTitle').textContent='Modifica uscita';$('#saveBtn').textContent='Salva modifiche';$('#cancelEdit').hidden=false;renderChips();live();
+  $('#form').scrollIntoView({behavior:'smooth'})}
+$('#form').addEventListener('input',live);
+$('#cancelEdit').onclick=()=>resetForm();
+$('#form').onsubmit=async e=>{e.preventDefault();
+  const r={id:edit||newId(),date:$('#fDate').value,km:num($('#fKm').value),min:parseT($('#fTime').value),elev:num($('#fElev').value),
+    effort:+$('#fEff').value,note:$('#fNote').value.trim(),bike:sel.bike,terrain:sel.terrain,weather:sel.weather};
+  if(!r.date||!r.km||!r.min){toast('Servono almeno data, km e tempo');return}
+  const i=rides.findIndex(x=>x.id===r.id);if(i>=0)rides[i]=r;else rides.push(r);
+  try{localStorage.setItem(LS+'b',r.bike)}catch(e){}
+  renderAll();toast(edit?'Uscita aggiornata':'Uscita salvata · '+nf(spd(r),1)+' km/h');resetForm();await put('rides',r)};
+
+/* ---------- elenco ---------- */
+let undo=null;
+function toast(m,u){$('#tMsg').textContent=m;$('#tUndo').style.display=u?'':'none';undo=u||null;$('#toast').style.display='flex';clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').style.display='none',5000)}
+$('#tUndo').onclick=()=>{if(undo)undo();$('#toast').style.display='none'};
+function renderList(){
+  const q=$('#q').value.toLowerCase(),fb=$('#fb').value;
+  const L=rides.filter(r=>(!fb||r.bike===fb)&&(!q||(r.note+' '+r.terrain+' '+r.weather).toLowerCase().includes(q))).sort((a,b)=>a.date<b.date?1:-1);
+  if(!rides.length){$('#list').innerHTML='<div class="empty">Ancora nessuna uscita: registra la prima qui sopra.</div>';return}
+  if(!L.length){$('#list').innerHTML='<div class="empty">Nessuna uscita corrisponde al filtro.</div>';return}
+  const groups={};L.forEach(r=>{const k=r.date.slice(0,7);(groups[k]=groups[k]||[]).push(r)});
+  $('#list').innerHTML=Object.entries(groups).map(([k,a])=>{const[y,m]=k.split('-');
+    return `<div class="month"><h3><span>${MESI[m-1]} ${y}</span><span class="num">${nf(sum(a,r=>r.km),1)} km · ${a.length} uscite</span></h3>`+
+    a.map(r=>{const d=pd(r.date),[i,c]=inten(r.effort);return `<button class="ride" data-id="${esc(r.id)}"><div class="d">${d.getDate()}<small>${GG[d.getDay()]}</small></div>
+      <div><div class="t">${esc(r.note||'Uscita')}</div><div class="m"><i class="dot" style="background:${c}"></i>${esc([r.bike,r.terrain,r.weather].filter(Boolean).join(' · '))}</div>
+      <div class="m num">${hm(r.min)} · ${nf(r.elev)} m D+ · ${nf(spd(r),1)} km/h</div></div><div class="k num">${nf(r.km,1)}<small>km</small></div></button>`}).join('')+'</div>'}).join('');
+}
+$('#list').onclick=e=>{const b=e.target.closest('.ride');if(!b)return;const r=rides.find(x=>x.id===b.dataset.id);if(r)openRide(r)};
+function openRide(r){loadForm(r);
+  if(!$('#delBtn')){$('#cancelEdit').insertAdjacentHTML('beforebegin','<button type="button" id="delBtn" style="color:var(--r)">Elimina</button>')}
+  $('#delBtn').hidden=false;$('#delBtn').onclick=async()=>{rides=rides.filter(x=>x.id!==r.id);resetForm();$('#delBtn').hidden=true;renderAll();
+    toast('Uscita eliminata',async()=>{rides.push(r);renderAll();await put('rides',r)});await del('rides',r.id)}}
+const _reset=resetForm;resetForm=function(){_reset();const d=$('#delBtn');if(d)d.hidden=true};
+$('#q').oninput=renderList;$('#fb').onchange=renderList;
+
+/* ---------- statistiche ---------- */
+function drawWeeks(){const s=$('#wkSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const n=W<520?10:16,m0=monday(today()),wk=[];
+  for(let i=n-1;i>=0;i--){const a=new Date(m0);a.setDate(a.getDate()-7*i);const b=new Date(a);b.setDate(b.getDate()+7);
+    wk.push({a,km:sum(rides.filter(r=>{const d=pd(r.date);return d>=a&&d<b}),r=>r.km)})}
+  const mx=Math.max(1,...wk.map(w=>w.km)),P={t:22,b:24},bw=W/n;
+  s.innerHTML=wk.map((w,i)=>{const h=(H-P.t-P.b)*w.km/mx,x=i*bw+3,y=H-P.b-h,cur=i===n-1;
+    return `<rect x="${x}" y="${y}" width="${bw-6}" height="${Math.max(h,1)}" rx="3" fill="${cur?'#e6007e':'var(--asf)'}" opacity="${cur?1:.75}"/>`+
+    (w.km?`<text x="${x+(bw-6)/2}" y="${y-5}" text-anchor="middle" font-size="12" fill="var(--ink)">${Math.round(w.km)}</text>`:'')+
+    (i%2===(n-1)%2?`<text x="${x+(bw-6)/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">${w.a.getDate()}/${w.a.getMonth()+1}</text>`:'')}).join('');
+  let st=0;for(let i=wk.length-1;i>=0;i--){if(wk[i].km>0)st++;else if(i<wk.length-1)break}
+  $('#streak').textContent=st?`Serie attiva: ${st} settiman${st>1?'e':'a'} di fila con almeno un'uscita.`:'Nessuna uscita questa settimana: è il momento di ripartire.'}
+function renderStats(){drawWeeks();
+  const R=[['Uscita più lunga',r=>r.km,r=>nf(r.km,1)+' km'],['Più dislivello',r=>r.elev,r=>nf(r.elev)+' m'],['Vel. media più alta',spd,r=>nf(spd(r),1)+' km/h'],
+    ['Più tempo in sella',r=>r.min,r=>hm(r.min)],['Più ripida',r=>r.km?r.elev/r.km:0,r=>nf(r.elev/r.km,1)+' m/km']];
+  $('#recs').innerHTML=rides.length?R.map(([l,f,v])=>{const b=rides.reduce((a,x)=>f(x)>f(a)?x:a);const d=pd(b.date);
+    return `<div class="rec"><div>${l}</div><b class="num">${v(b)}</b><span>${d.getDate()} ${MESI[d.getMonth()]} ${d.getFullYear()} · ${esc(b.bike)} · ${esc(b.note)}</span></div>`}).join(''):'<p class="mute">I record compaiono dalla prima uscita.</p>';
+  const keys={bike:['Bici',cfg.bikes],terrain:['Terreno',cfg.terrains],weather:['Meteo',cfg.weathers]};
+  $('#byTabs').innerHTML=Object.entries(keys).map(([k,[l]])=>`<button type="button" aria-pressed="${by===k}" data-k="${k}">${l}</button>`).join('');
+  const [lab,list]=keys[by],vals=[...new Set([...list,...rides.map(r=>r[by]).filter(Boolean)])];
+  const rows=vals.map(v=>{const a=rides.filter(r=>r[by]===v),km=sum(a,r=>r.km),mn=sum(a,r=>r.min),el=sum(a,r=>r.elev);return{v,n:a.length,km,mn,el,eff:a.length?sum(a,r=>r.effort)/a.length:0}});
+  const mx=Math.max(1,...rows.map(r=>r.km));
+  $('#byTbl').innerHTML=`<tr><th>${lab}</th><th>Uscite</th><th>Km</th><th>Ore</th><th>D+ (m)</th><th>km/h</th><th>m/km</th><th>Km/uscita</th><th>Sforzo</th></tr>`+
+    rows.map(r=>`<tr><td><b>${esc(r.v)}</b><div class="bar"><i style="width:${r.km/mx*100}%"></i></div></td><td class="num">${r.n}</td><td class="num">${nf(r.km,1)}</td><td class="num">${hm(r.mn)}</td><td class="num">${nf(r.el)}</td>
+    <td class="num">${r.mn?nf(r.km/(r.mn/60),1):'—'}</td><td class="num">${r.km?nf(r.el/r.km,1):'—'}</td><td class="num">${r.n?nf(r.km/r.n,1):'—'}</td><td class="num">${r.n?nf(r.eff,1):'—'}</td></tr>`).join('');
+  const t=today(),mo=[];for(let i=11;i>=0;i--){const a=new Date(t.getFullYear(),t.getMonth()-i,1),b=new Date(a.getFullYear(),a.getMonth()+1,1),p=new Date(a.getFullYear()-1,a.getMonth(),1),pb=new Date(p.getFullYear(),p.getMonth()+1,1);
+    const A=rides.filter(r=>{const d=pd(r.date);return d>=a&&d<b}),PR=rides.filter(r=>{const d=pd(r.date);return d>=p&&d<pb});mo.push({a,n:A.length,km:sum(A,r=>r.km),el:sum(A,r=>r.elev),mn:sum(A,r=>r.min),prev:sum(PR,r=>r.km)})}
+  const mm=Math.max(1,...mo.map(m=>m.km));
+  $('#moTbl').innerHTML=`<tr><th>Mese</th><th>Uscite</th><th>Km</th><th>D+ (m)</th><th>Ore</th><th>km/h</th><th>Anno prima</th></tr>`+mo.reverse().map(m=>`<tr><td>${MESI[m.a.getMonth()]} ${m.a.getFullYear()} ${m.n>=cfg.mgoal?'✅':''}<div class="bar"><i style="width:${m.km/mm*100}%"></i></div></td><td class="num">${m.n}</td><td class="num">${nf(m.km,1)}</td><td class="num">${nf(m.el)}</td><td class="num">${hm(m.mn)}</td><td class="num">${m.mn?nf(m.km/(m.mn/60),1):'—'}</td><td class="num">${m.prev?nf(m.prev,1):'—'}</td></tr>`).join('');
+}
+$('#byTabs').onclick=e=>{const b=e.target.closest('button');if(b){by=b.dataset.k;renderStats()}};
+
+/* ---------- manutenzione ---------- */
+const STD=[['Lubrificazione catena',300],['Catena',3000],['Pastiglie freni',1500],['Pneumatici',4000],['Tagliando',5000]];
+function renderMaint(){
+  $('#mBike').innerHTML=cfg.bikes.map(b=>`<option>${esc(b)}</option>`).join('');
+  if(!maint.length){$('#mList').innerHTML='<div class="empty">Nessun componente: aggiungine uno o usa i componenti standard.</div>';return}
+  const L=maint.map(m=>{const km=sum(rides.filter(r=>r.bike===m.bike&&r.date>=m.date),r=>r.km),left=m.int-km,p=Math.min(1,km/m.int);
+    const[st,c]=left<=0?['Da fare','var(--r)']:left<=m.int*.15?['A breve','var(--y)']:['OK','var(--g)'];return{...m,km,left,p,st,c}}).sort((a,b)=>b.p-a.p);
+  $('#mList').innerHTML=L.map(m=>{const d=pd(m.date);return `<div class="mi"><div><b>${esc(m.comp)}</b> <span class="mute">· ${esc(m.bike)}</span>
+    <div class="mute num" style="font-size:13px">${nf(m.km)} di ${nf(m.int)} km dal ${d.getDate()} ${MESI[d.getMonth()]} ${d.getFullYear()} · ${m.left>0?'mancano '+nf(m.left)+' km':'scaduto da '+nf(-m.left)+' km'}</div>
+    <div class="bar"><i style="width:${m.p*100}%;background:${m.c}"></i></div></div>
+    <div style="display:grid;gap:4px;justify-items:end"><span class="st" style="color:${m.c}"><i class="dot" style="background:${m.c}"></i>${m.st}</span>
+    <div class="row"><button data-done="${esc(m.id)}">Fatto oggi</button><button data-del="${esc(m.id)}" aria-label="Elimina">✕</button></div></div></div>`}).join('')}
+$('#mList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.done){const m=maint.find(x=>x.id===b.dataset.done);m.date=iso(today());renderMaint();toast(m.comp+': contatore azzerato');await put('maint',m)}
+  if(b.dataset.del){const m=maint.find(x=>x.id===b.dataset.del);maint=maint.filter(x=>x!==m);renderMaint();toast('Componente eliminato',async()=>{maint.push(m);renderMaint();await put('maint',m)});await del('maint',m.id)}};
+$('#mForm').onsubmit=async e=>{e.preventDefault();const m={id:newId(),bike:$('#mBike').value,comp:$('#mComp').value.trim(),date:$('#mDate').value,int:num($('#mInt').value)};
+  if(!m.int)return;maint.push(m);renderMaint();$('#mForm').reset();$('#mDate').value=iso(today());await put('maint',m)};
+$('#mStd').onclick=async()=>{const add=[];for(const b of cfg.bikes)for(const[c,k]of STD)if(!maint.some(m=>m.bike===b&&m.comp===c))add.push({id:newId(),bike:b,comp:c,date:iso(today()),int:k});
+  maint.push(...add);renderMaint();toast(add.length+' componenti aggiunti: correggi le date se serve');for(const m of add)await put('maint',m)};
+
+/* ---------- impostazioni / Excel ---------- */
+const split=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
+function renderSettings(){$('#sGoal').value=cfg.goal;$('#sMgoal').value=cfg.mgoal;$('#sBikes').value=cfg.bikes.join(', ');$('#sTer').value=cfg.terrains.join(', ');$('#sMet').value=cfg.weathers.join(', ');
+  $('#fb').innerHTML='<option value="">Tutte le bici</option>'+cfg.bikes.map(b=>`<option>${esc(b)}</option>`).join('')}
+$('#sForm').onsubmit=async e=>{e.preventDefault();cfg={goal:num($('#sGoal').value)||DEF.goal,mgoal:num($('#sMgoal').value)||DEF.mgoal,bikes:split($('#sBikes').value),terrains:split($('#sTer').value),weathers:split($('#sMet').value)};
+  renderAll();renderChips();toast('Impostazioni salvate');await putCfg()};
+$('#copyCsv').onclick=async()=>{const L=[...rides].sort((a,b)=>a.date<b.date?-1:1).map(r=>{const d=pd(r.date);
+  return [`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`,r.bike,r.note,r.terrain,r.weather,String(r.km).replace('.',','),hm(r.min),r.elev,r.effort].join('\t')});
+  try{await navigator.clipboard.writeText(L.join('\n'));toast(L.length+' uscite copiate: incollale in Excel')}catch(e){$('#imp').value=L.join('\n');$('#imp').select();toast('Copia non consentita: seleziona il testo qui sotto')}};
+$('#impBtn').onclick=async()=>{const out=[];for(const ln of $('#imp').value.split(/\r?\n/)){const c=ln.split(/\t|;/);if(c.length<7)continue;
+  const m=c[0].trim().match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/)||[];const iso2=c[0].trim().match(/^\d{4}-\d{2}-\d{2}$/)?c[0].trim():m[3]?`${m[3].length===2?'20'+m[3]:m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:'';
+  const r={id:newId(),date:iso2,bike:c[1].trim(),note:(c[2]||'').trim(),terrain:(c[3]||'').trim(),weather:(c[4]||'').trim(),km:num(c[5]),min:parseT(c[6]),elev:num(c[7]),effort:num(c[8])||5};
+  if(r.date&&r.km&&r.min&&!rides.some(x=>x.date===r.date&&x.km===r.km))out.push(r)}
+  rides.push(...out);renderAll();$('#impMsg').textContent=out.length+' uscite importate (duplicati saltati)';for(const r of out)await put('rides',r)};
+
+/* ---------- avvio ---------- */
+function renderAll(){renderHero();renderList();renderStats();renderMaint();renderSettings()}
+function route(){const h=(location.hash||'#uscite').slice(1),v=['uscite','statistiche','manutenzione','impostazioni'].includes(h)?h:'uscite';
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='statistiche')drawWeeks()}
+addEventListener('hashchange',route);
+const roP=new ResizeObserver(drawProfile);roP.observe($('#profSvg'));const roW=new ResizeObserver(drawWeeks);roW.observe($('#wkSvg'));
+$('#mDate').value=iso(today());resetForm();route();renderAll();
+
+function goLocal(){local=true;lsLoad();setSync('Salvato su questo telefono','var(--g)');renderChips();renderAll()}
+function applyData(d,merge){if(!d||typeof d!=='object')throw 0;
+  const R=Array.isArray(d.rides)?d.rides:[],M=Array.isArray(d.maint)?d.maint:[];
+  if(merge){for(const r of R)if(r&&r.id&&!rides.some(x=>x.id===r.id))rides.push(r);for(const m of M)if(m&&m.id&&!maint.some(x=>x.id===m.id))maint.push(m)}
+  else{rides=R;maint=M}
+  if(d.cfg)cfg={...DEF,...d.cfg};lsSave();renderChips();renderAll()}
+goLocal();
+/* importazione una tantum dal vecchio Diario (link con #importa=...) */
+if(location.hash.startsWith('#importa=')){try{const b=location.hash.slice(9).replace(/-/g,'+').replace(/_/g,'/');
+  const d=JSON.parse(decodeURIComponent(escape(atob(b))));applyData(d,true);toast(`Importate ${d.rides.length} uscite e ${d.maint.length} componenti`)}catch(e){toast('Link di importazione non valido')}
+  history.replaceState(null,'',location.pathname+'#uscite');route()}
+const stamp=()=>iso(today());
+$('#bkDown').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({rides,maint,cfg},null,2)],{type:'application/json'}));
+  a.download=`diario-bici-backup-${stamp()}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Backup scaricato')};
+$('#bkUp').onclick=()=>$('#bkFile').click();
+$('#bkFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());
+  if(!confirm('Ripristinare il backup? Le uscite attuali verranno sostituite.'))return;applyData(d,false);toast('Backup ripristinato')}catch(err){toast('File di backup non valido')}e.target.value=''};
+}
+</script>
+</body></html>
