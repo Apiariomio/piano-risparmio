@@ -1,7 +1,7 @@
 {
   "name": "Piano di risparmio",
   "short_name": "Risparmio",
-  "start_url": "./",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f6f5f1",
   "theme_color": "#14532d",
@@ -14,5 +14,6 @@
       "purpose": "any maskable"
     }
   ],
-  "scope": "./"
+  "scope": "./index.html",
+  "id": "./index.html"
 }
