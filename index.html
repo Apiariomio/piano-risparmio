@@ -285,7 +285,7 @@ function legend(el, items, group){
 }
 
 function growthChart(rows){
-  const el = $('chartGrowth'), W = Math.max(300, el.clientWidth||600), H = 240, L=48, R=12, T=12, B=28;
+  const el = $('chartGrowth'), W = Math.max(300, el.clientWidth||600), H = 260, L=48, R=12, T=34, B=28;
   const s = state.settings, n = rows.length;
   const f = forecastOf(rows), v0 = (f.last ? f.last.cum : 0) + honeyTot(year).saved;
   const series = [
@@ -300,10 +300,10 @@ function growthChart(rows){
   ticks.forEach(t => g += `<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="${css('--muted')}">${short(t)}</text>`);
   const every = Math.ceil(n/Math.floor((W-L-R)/34));
   rows.forEach(r => { if((r.w-1)%every===0) g += `<text x="${x(r.w)}" y="${H-8}" text-anchor="middle" font-size="11" fill="${css('--muted')}">${r.w}</text>`; });
-  if (s.goal>0){ g += `<line x1="${L}" x2="${W-R}" y1="${y(s.goal)}" y2="${y(s.goal)}" stroke="${css('--muted')}" stroke-width="1.5"/><text x="${L+6}" y="${y(s.goal)-6}" font-size="12" fill="${css('--ink')}">Obiettivo ${eur0.format(s.goal)}</text>`; }
+  if (s.goal>0){ g += `<line x1="${L}" x2="${W-R}" y1="${y(s.goal)}" y2="${y(s.goal)}" stroke="${css('--muted')}" stroke-width="1.5"/><text x="${L+6}" y="${y(s.goal)-8}" font-size="13" font-weight="600" fill="${css('--ink')}" paint-order="stroke" stroke="${css('--card')}" stroke-width="4">Obiettivo ${eur0.format(s.goal)}</text>`; }
   vis.slice().reverse().forEach(sr => { if(!sr.pts.length) return; const p = sr.pts.map(q=>`${x(q[0])},${y(q[1])}`).join(' '); const last = sr.pts.at(-1);
     g += `<g opacity="${sr.o||1}">${sr.pts.length>1?`<polyline points="${p}" fill="none" stroke="${sr.c}" stroke-width="${sr.w}" stroke-linejoin="round"/>`:''}<circle cx="${x(last[0])}" cy="${y(last[1])}" r="4" fill="${sr.c}"><title>${sr.n}: ${eur.format(last[1])}</title></circle></g>`; });
-  if (!rows.some(r=>r.cum!=null)) g += `<text x="${W-R-6}" y="${H-B-10}" text-anchor="end" font-size="12" fill="${css('--muted')}">Inserisci le entrate per vedere la crescita</text>`;
+  if (!rows.some(r=>r.cum!=null)) g += `<text x="${L+8}" y="${T+48}" font-size="12" fill="${css('--muted')}">Inserisci le entrate per vedere la crescita</text>`;
   el.innerHTML = `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Crescita del risparmio">${g}</svg>`;
 }
 
