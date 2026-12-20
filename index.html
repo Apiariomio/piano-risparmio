@@ -64,6 +64,25 @@ svg text{font-family:inherit}
 .badge.ok{background:var(--green);color:var(--bg)}.badge.warn{background:#facc15;color:#422006}.badge.ko{background:#dc2626;color:#fff}.badge.none{background:var(--line);color:var(--muted)}
 .stat.fore{background:color-mix(in srgb,var(--blue) 10%,var(--card));border-color:transparent}
 .stat.miele{background:#fef3c7;border-color:transparent}
+.jar{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.jar:last-child{border:0}
+.jar .ji{grid-row:span 2;width:44px;height:52px;border-radius:8px 8px 12px 12px;border:2px solid var(--line);position:relative;overflow:hidden;background:var(--card)}
+.jar .ji i{position:absolute;left:0;right:0;bottom:0;background:var(--green);opacity:.85;transition:height .5s}
+.jar .ji::before{content:'';position:absolute;top:-2px;left:6px;right:6px;height:7px;border-radius:3px;background:var(--muted);z-index:1}
+.jar b{font-variant-numeric:tabular-nums}.jar small{color:var(--muted);font-size:12.5px}
+.meds{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.med{display:grid;justify-items:center;text-align:center;gap:3px;padding:10px 4px;border-radius:12px;border:1px solid var(--line);font-size:12.5px;line-height:1.2}
+.med .ic{font-size:26px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--green-soft)}
+.med.off{opacity:.45}.med.off .ic{filter:grayscale(1);background:var(--line)}
+.med .pb{width:100%;height:4px;background:var(--line);border-radius:2px}.med .pb i{display:block;height:100%;background:var(--green);border-radius:2px}
+.cal{display:grid;grid-template-columns:26px repeat(14,minmax(0,1fr));gap:4px;align-items:center;font-size:11.5px;color:var(--muted)}
+.cal i{aspect-ratio:1;border-radius:4px;background:var(--line)}.cal i.no{background:transparent}
+.cal i.l1{background:var(--green);opacity:.3}.cal i.l2{background:var(--green);opacity:.6}.cal i.l3{background:var(--green)}
+.cal i.now{outline:2px solid var(--orange);outline-offset:1px}
+.calk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-top:10px}.calk i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.jrow{display:grid;grid-template-columns:1fr 64px 84px 36px;gap:6px;align-items:center;padding:6px 0}
+.jrow input{width:100%;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--yellow-soft);color:var(--ink)}
+.alertbox{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:13.5px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
 @media (prefers-color-scheme: dark){.stat.miele{background:#3a2c0a}}
 .sale{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .sale:last-child{border-bottom:0}
@@ -140,9 +159,14 @@ dl{margin:0} dt{font-weight:600;margin-top:12px} dd{margin:2px 0 0;color:var(--m
         <input type="number" inputmode="decimal" step="any" id="hYear" placeholder="0" style="width:100%;margin:6px 0 4px;font:inherit;font-size:20px;font-weight:700;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--yellow-soft);color:var(--ink)">
         <small id="sHoneySub"></small></div>
     </div>
+    <div class="card"><h2>🫙 I tuoi barattoli</h2><div id="jars"></div><p class="muted" style="font-size:12.5px;margin:8px 0 0" id="jarNote"></p></div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>🏆 Traguardi</h2><span class="muted" id="medCount" style="font-size:13px"></span></div><div class="meds" id="medals"></div></div>
+    <div class="card"><h2 id="calT">📅 Le settimane</h2><div id="cal"></div>
+      <div class="calk">saltata<i style="background:var(--line)"></i><i style="background:var(--green);opacity:.3"></i>sotto quota<i style="background:var(--green);opacity:.6"></i>in quota<i style="background:var(--green)"></i>oltre</div></div>
     <div class="card"><h2 id="t1">Il tuo risparmio</h2><div id="chartGrowth"></div><div class="legend" id="lgGrowth"></div></div>
     <div class="card"><h2>Come hai usato le entrate</h2><div id="chartWeeks"></div><div class="legend" id="lgWeeks"></div></div>
     <div class="card"><h2 id="t3">Carburante e telefono</h2><div id="chartSpese"></div><div class="legend" id="lgSpese"></div></div>
+    <div class="card"><h2 id="t4">⛽📱 Spese mese per mese</h2><div id="chartMonths"></div><div class="legend" id="lgMonths"></div><div id="spAlert"></div></div>
     <div class="card"><h2>Come si divide la settimana minima</h2><div id="chartSplit"></div></div>
   </section>
 
@@ -175,6 +199,11 @@ dl{margin:0} dt{font-weight:600;margin-top:12px} dd{margin:2px 0 0;color:var(--m
       <div class="field"><span>Risparmio annuo se entra sempre il minimo</span><output id="oPmin"></output></div>
       <div class="field"><span>Risparmio annuo se entra sempre il massimo</span><output id="oPmax"></output></div>
     </div>
+    <div class="card"><h2>🫙 Barattoli</h2>
+      <p class="muted" style="margin-top:0;font-size:13.5px">Dividi il risparmio dell'anno in obiettivi. Per ognuno: nome, percentuale del risparmio che ci va e cifra da raggiungere.</p>
+      <div class="jrow muted" style="font-size:12px;padding:0"><span>Nome</span><span>%</span><span>Obiettivo €</span><span></span></div>
+      <div id="jarEd"></div><p id="jarSum" style="font-size:13px;margin:6px 0"></p>
+      <button class="btn" id="jarAdd">+ Aggiungi barattolo</button></div>
     <div class="card"><h2>Backup dei dati</h2>
       <p class="muted" style="margin-top:0;font-size:13.5px">I dati restano salvati su questo dispositivo. Scarica un backup ogni tanto: ti serve per spostarli su un altro telefono o non perderli se cancelli i dati del browser.</p>
       <div class="btns">
@@ -195,6 +224,12 @@ dl{margin:0} dt{font-weight:600;margin-top:12px} dd{margin:2px 0 0;color:var(--m
         <dt>3. L'extra</dt><dd>Quello che supera l'entrata minima è extra: la quota impostata va nei risparmi, il resto è un piccolo premio per te.</dd>
         <dt>4. Previsione che si adatta</dt><dd>L'obiettivo resta fisso. Il tuo <b>ritmo</b> è la media del risparmio delle ultime 4 settimane: se per qualche settimana risparmi meno, la previsione scende subito, e se recuperi risale. "Per l'obiettivo ti servono" ti dice quanto mettere da parte ogni settimana da qui a fine anno. Il semaforo: 🟢 in linea, 🟡 poco sotto (entro il 10%), 🔴 non ci arrivi.</dd>
         <dt>5. Entrata miele 🍯</dt><dd>In Panoramica scrivi l'incasso totale del miele dell'anno (di solito a settembre/ottobre). La quota impostata (80% di partenza) va nei risparmi e si somma al risparmio dell'anno: fa salire avanzamento, previsione e grafico, ma non il tuo ritmo settimanale. Il resto è tuo.</dd>
+        <dt>🫙 Barattoli</dt><dd>Il risparmio dell'anno (miele compreso) viene diviso nei tuoi obiettivi secondo le percentuali che scegli in Impostazioni. Ogni barattolo si riempie verso la sua cifra.</dd>
+        <dt>🏆 Traguardi</dt><dd>Medaglie che si sbloccano da sole durante l'anno: prime settimane, serie di settimane, cifre raggiunte, quota trimestrale, obiettivo annuo… Quando ne sblocchi una partono i coriandoli 🎉.</dd>
+        <dt>📅 Le settimane</dt><dd>Una casella per ogni settimana, una riga per trimestre: grigia se non l'hai segnata, verde chiaro sotto il risparmio fisso, verde medio in quota, verde pieno se hai risparmiato almeno 20 € in più. La settimana di oggi è contornata in arancione.</dd>
+        <dt>⛽📱 Spese mese per mese</dt><dd>Carburante e telefono di ogni mese, con la linea della media. Se un mese spendi molto più del solito (oltre il 30% sopra la media) compare un avviso.</dd>
+        <dt>📈 Anno prima</dt><dd>Dal secondo anno, nella scheda Trimestri vedi accanto a ogni trimestre quanto avevi risparmiato l'anno prima, con la freccia ▲▼.</dd>
+        <dt>⏰ Promemoria</dt><dd>Ogni domenica alle 20:00 il calendario del telefono ti ricorda di segnare l'entrata della settimana.</dd>
         <dt>6. Ogni anno riparte</dt><dd>Le settimane partono dal 2027 e il conteggio ricomincia da zero a ogni nuovo anno. Lo storico resta: cambia anno con le frecce in alto.</dd>
       </dl>
     </div>
@@ -240,6 +275,9 @@ try { state = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ state = {
 state.settings = Object.assign({}, DEF, state.settings || {});
 state.weeks = state.weeks || {};
 state.honeyYear = (state.honeyYear && typeof state.honeyYear==='object') ? state.honeyYear : {};
+const DEFJARS = () => [{id:'j1',name:'Fondo emergenze',pct:50,goal:750},{id:'j2',name:'Vacanze',pct:30,goal:450},{id:'j3',name:'Attrezzatura apiario',pct:20,goal:300}];
+state.jars = Array.isArray(state.jars) ? state.jars : DEFJARS();
+state.seen = Array.isArray(state.seen) ? state.seen : [];
 delete state.honey;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){ toast('Impossibile salvare su questo dispositivo'); } };
 
@@ -247,7 +285,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } c
 const isoWeek1Monday = y => { const d = new Date(Date.UTC(y,0,4)); const dow = (d.getUTCDay()+6)%7; d.setUTCDate(d.getUTCDate()-dow); return d; };
 const weeksInYear = y => { const a = isoWeek1Monday(y), b = isoWeek1Monday(y+1); return Math.round((b-a)/(7*864e5)); };
 const isoOf = date => { const d = new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())); const dow=(d.getUTCDay()+6)%7; d.setUTCDate(d.getUTCDate()-dow+3); const y=d.getUTCFullYear(); const w=1+Math.round((d-isoWeek1Monday(y))/(7*864e5)); return {y,w}; };
-const now = isoOf(new Date());
+const now = isoOf(new Date()), now0 = now;
 const curYear = Math.max(FIRST_YEAR, now.y);
 let year = curYear;
 const key = (y,w) => `${y}-W${String(w).padStart(2,'0')}`;
@@ -277,7 +315,7 @@ function calc(y){
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 function niceTicks(max){ if(max<=0) return [0]; const p=10**Math.floor(Math.log10(max/4)); const step=p*[1,2,2.5,5,10].find(m=>m*p*4>=max); const t=[]; for(let v=0; v<=max+step*0.999; v+=step) t.push(v); return t; }
 const short = v => v>=1000 ? '€'+(v/1000).toLocaleString('it-IT',{maximumFractionDigits:1})+'K' : '€'+Math.round(v);
-const hidden = {growth:new Set(), weeks:new Set(), spese:new Set(), q:new Set()};
+const hidden = {growth:new Set(), weeks:new Set(), spese:new Set(), q:new Set(), months:new Set()};
 
 function legend(el, items, group){
   el.innerHTML = '';
@@ -364,6 +402,7 @@ function quarters(rows){
 const arrow = (v, goodUp) => v==null ? '' : ` <span class="${v>=0?'up':'down'} ${goodUp?(v>=0?'good':'bad'):''}">${v>=0?'▲':'▼'} ${pct.format(Math.abs(v))}</span>`;
 function renderQuarters(rows){
   const qs = quarters(rows), box = $('quarters'), ht = honeyTot(year);
+  const pq = year-1 >= FIRST_YEAR ? quarters(calc(year-1)) : null;
   const totS = qs.reduce((a,Q)=>a+Q.saved,0) + ht.saved, s = state.settings;
   let h = `<div class="stat hero" style="margin-bottom:12px"><small>Prospetto trimestrale ${year} · totale anno${ht.eur?' (miele compreso)':''}</small><b>${eur.format(totS)}</b><div class="progress"><i style="width:${Math.min(100, s.goal? totS/s.goal*100:0)}%"></i></div><small style="margin-top:6px">${s.goal?pct.format(totS/s.goal):''} dell'obiettivo di ${eur0.format(s.goal)}</small></div>`;
   qs.forEach(Q => {
@@ -377,7 +416,7 @@ function renderQuarters(rows){
       <div class="progress"><i style="width:${Math.min(100,Q.pct*100)}%"></i></div>
       <div class="q-grid"><span>Entrate <b>${eur.format(Q.inc)}</b></span><span>Resto libero <b>${eur.format(Q.free)}</b></span>
       <span>⛽ Carburante <b>${eur.format(Q.C)}</b>${arrow(Q.vC,false)}</span><span>📱 Telefono <b>${eur.format(Q.T)}</b></span>
-      <span>Settimane <b>${Q.reg} / ${Q.n}</b></span></div>
+      <span>Settimane <b>${Q.reg} / ${Q.n}</b></span>${pq && pq[Q.q-1].reg ? `<span>Nel ${year-1} <b>${eur0.format(pq[Q.q-1].saved)}</b>${Q.reg && pq[Q.q-1].saved ? arrow(Q.saved/pq[Q.q-1].saved-1,true) : ''}</span>` : ''}</div>
       <p class="pagella">${pag}</p></div>`;
   });
   box.innerHTML = h;
@@ -468,11 +507,98 @@ function renderSettings(){
   $('oPmin').textContent = eur0.format(fix*52); $('oPmax').textContent = eur0.format((fix+Math.max(s.max-s.min,0)*s.pe/100)*52);
 }
 
+// ---------- barattoli ----------
+function savedYear(rows){ return rows.reduce((a,r)=>a+(r.tot||0),0) + honeyTot(year).saved; }
+function renderJars(rows){
+  const tot = savedYear(rows), J = state.jars, sum = J.reduce((a,j)=>a+(+j.pct||0),0);
+  $('jars').innerHTML = J.length ? J.map(j => { const v = tot*(+j.pct||0)/100, g = +j.goal||0, p = g ? Math.min(1, v/g) : 0;
+    return `<div class="jar"><div class="ji"><i style="height:${Math.round(p*100)}%"></i></div><div><b>${esc(j.name||'Barattolo')}</b> <small>· ${+j.pct||0}%</small></div>
+      <div><b>${eur.format(v)}</b> <small>su ${eur0.format(g)} · ${pct.format(p)}${p>=1?' 🎉':''}</small></div></div>`; }).join('') : '<p class="muted" style="margin:0">Nessun barattolo: aggiungine uno in Impostazioni.</p>';
+  $('jarNote').textContent = sum !== 100 && J.length ? `Attenzione: le percentuali sommano ${sum}% invece di 100%. Sistemale in Impostazioni.` : `Il risparmio del ${year} diviso nei tuoi obiettivi. Si modificano in Impostazioni.`;
+  $('jarNote').style.color = sum !== 100 && J.length ? '#dc2626' : '';
+  const sm = $('jarSum'); sm.textContent = `Totale percentuali: ${sum}%` + (sum===100 ? ' ✅' : ' (deve fare 100%)'); sm.style.color = sum===100 ? 'var(--green)' : '#dc2626';
+}
+function renderJarEditor(){
+  $('jarEd').innerHTML = state.jars.map((j,i) => `<div class="jrow"><input data-i="${i}" data-k="name" value="${esc(j.name)}"><input data-i="${i}" data-k="pct" type="number" inputmode="decimal" value="${+j.pct||0}"><input data-i="${i}" data-k="goal" type="number" inputmode="decimal" value="${+j.goal||0}"><button class="btn" data-del="${i}" aria-label="Elimina" style="padding:8px 0">✕</button></div>`).join('');
+}
+$('jarEd').addEventListener('input', e => { const t = e.target; if (!t.dataset.k) return; const j = state.jars[+t.dataset.i]; if (!j) return;
+  j[t.dataset.k] = t.dataset.k==='name' ? t.value : (num(t.value.replace(',', '.')) ?? 0); save(); render(true); });
+$('jarEd').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; const j = state.jars[+b.dataset.del];
+  if (j && confirm(`Eliminare il barattolo "${j.name}"?`)) { state.jars.splice(+b.dataset.del,1); save(); renderJarEditor(); render(true); } });
+$('jarAdd').onclick = () => { state.jars.push({id:'j'+Date.now().toString(36), name:'Nuovo barattolo', pct:0, goal:100}); save(); renderJarEditor(); render(true); };
+function esc(t){ return String(t??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------- traguardi ----------
+function medalsOf(rows){
+  const s = state.settings, fix = s.min*s.pb/100, done = rows.filter(r=>r.tot!=null), saved = savedYear(rows);
+  let run=0, best=0, runQ=0, bestQ=0, prev=0;
+  done.forEach(r => { const cons = r.w===prev+1; run = cons ? run+1 : 1; best = Math.max(best, run);
+    runQ = r.tot >= fix-0.005 ? (cons ? runQ+1 : 1) : 0; bestQ = Math.max(bestQ, runQ); prev = r.w; });
+  const qs = quarters(rows), qOk = qs.filter(Q=>Q.saved>=Q.quota).length, maxW = Math.max(0, ...done.map(r=>r.tot));
+  return [['first','🌱','Prima settimana',done.length,1],['w4','📆','4 settimane di fila',best,4],['w8','🔥','8 settimane di fila',best,8],['w13','💪','13 settimane di fila',best,13],
+    ['q4','🎯','4 di fila in quota',bestQ,4],['e100','🪙','100 € risparmiati',saved,100],['e250','💶','250 € risparmiati',saved,250],['e500','💰','500 € risparmiati',saved,500],
+    ['e1000','🏦','1000 € risparmiati',saved,1000],['half','🌓','Metà obiettivo',saved,s.goal/2],['goal','🏆','Obiettivo annuo',saved,s.goal],
+    ['q1','⭐','Una quota trimestrale',qOk,1],['q4all','🌟','Tutte e 4 le quote',qOk,4],['gold','🥇','60 € in una settimana',maxW,60],['honey','🍯','Miele registrato',honeyTot(year).eur,1]]
+    .map(([id,ic,l,v,t]) => ({id,ic,l,v,t,ok:t>0 && v>=t-0.005}));
+}
+function renderMedals(rows){
+  const M = medalsOf(rows), got = M.filter(m=>m.ok);
+  $('medCount').textContent = `${got.length} di ${M.length}`;
+  $('medals').innerHTML = M.slice().sort((a,b)=>b.ok-a.ok).map(m => `<div class="med ${m.ok?'':'off'}"><span class="ic">${m.ic}</span><span>${m.l}</span>${m.ok?'<b style="color:var(--green);font-size:12px">Sbloccato</b>':`<span class="pb"><i style="width:${Math.min(100, m.t? m.v/m.t*100 : 0)}%"></i></span>`}</div>`).join('');
+  const fresh = got.filter(m => !state.seen.includes(year+':'+m.id));
+  if (fresh.length) { fresh.forEach(m => state.seen.push(year+':'+m.id)); save();
+    if (booted) { toast(`🏆 Nuovo traguardo: ${fresh.map(m=>m.l).join(', ')}!`); confetti(); } }
+}
+function confetti(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = document.createElement('canvas'); c.id='confetti'; document.body.appendChild(c);
+  const x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight, cols = ['#15803d','#facc15','#ea580c','#2563eb','#db2777','#4ade80'];
+  const P = Array.from({length:140}, () => ({x:W/2+(Math.random()-.5)*W*.4, y:H*.35, vx:(Math.random()-.5)*9, vy:-Math.random()*11-4, r:Math.random()*6+4, a:Math.random()*6, va:(Math.random()-.5)*.3, c:cols[Math.floor(Math.random()*cols.length)]}));
+  let t = 0; (function f(){ x.clearRect(0,0,W,H); P.forEach(p => { p.vy += .28; p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x,p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2); x.restore(); });
+    if (++t < 150) requestAnimationFrame(f); else c.remove(); })();
+}
+
+// ---------- calendario settimane ----------
+function renderCal(rows){
+  const s = state.settings, fix = s.min*s.pb/100, qs = [[],[],[],[]];
+  rows.forEach(r => { const t = new Date(r.d); t.setUTCDate(t.getUTCDate()+3); qs[Math.floor(t.getUTCMonth()/3)].push(r); });
+  $('calT').textContent = `📅 Le settimane del ${year}`;
+  $('cal').innerHTML = '<div class="cal">' + qs.map((L,i) => `<span>Q${i+1}</span>` + Array.from({length:14}, (_,k) => { const r = L[k]; if (!r) return '<i class="no"></i>';
+    const lv = r.tot==null ? '' : r.tot < fix-0.005 ? 'l1' : r.tot < fix+20 ? 'l2' : 'l3', now = year===now0.y && r.w===now0.w ? ' now' : '';
+    return `<i class="${lv}${now}" title="Settimana ${r.w}${r.tot!=null?': '+eur.format(r.tot):''}"></i>`; }).join('')).join('') + '</div>';
+}
+
+// ---------- spese mese per mese ----------
+const MESI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'], MESIL = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+function renderMonths(rows){
+  const M = Array.from({length:12}, (_,m) => ({m, C:0, T:0, has:false}));
+  rows.forEach(r => { const t = new Date(r.d); t.setUTCDate(t.getUTCDate()+3); const X = M[t.getUTCMonth()]; X.C += r.C||0; X.T += r.T||0; if (r.C!=null || r.T!=null) X.has = true; });
+  $('t4').textContent = `⛽📱 Spese mese per mese · ${year}`;
+  const items = [{k:'C', n:'Carburante', c:css('--orange')},{k:'T', n:'Telefono', c:css('--purple')}];
+  legend($('lgMonths'), items, 'months'); const vis = items.filter(i=>!hidden.months.has(i.k));
+  const el = $('chartMonths'), W = Math.max(300, el.clientWidth||600), H = 200, L=44, Rr=10, T=20, B=26;
+  const withD = M.filter(x=>x.has), avg = withD.length ? withD.reduce((a,x)=>a+x.C+x.T,0)/withD.length : 0;
+  if (!withD.length) { el.innerHTML = `<p class="muted" style="font-size:13px;margin:6px 0 0">Segna carburante e telefono nel Registro per vedere i mesi del ${year}.</p>`; $('spAlert').innerHTML=''; return; }
+  const max = Math.max(1, avg, ...M.map(x=>vis.reduce((a,i)=>a+x[i.k],0))), ticks = niceTicks(max), top = ticks.at(-1)||1, y = v => T+(H-T-B)*(1-v/top);
+  const band = (W-L-Rr)/12, bw = Math.max(4, Math.min(18, band*.62));
+  let g = '';
+  ticks.forEach(t => g += `<line x1="${L}" x2="${W-Rr}" y1="${y(t)}" y2="${y(t)}" stroke="${css('--line')}"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="${css('--muted')}">${short(t)}</text>`);
+  M.forEach((X,j) => { const x0 = L + j*band + (band-bw)/2; let base = 0;
+    vis.forEach(i => { const v = X[i.k]; if (!v) return; const y1 = y(base+v), y2 = y(base)-(base?1.5:0); base += v; g += `<rect x="${x0}" y="${y1}" width="${bw}" height="${Math.max(0,y2-y1)}" rx="${Math.min(3,bw/4)}" fill="${i.c}"><title>${MESIL[j]} · ${i.n}: ${eur.format(v)}</title></rect>`; });
+    g += `<text x="${x0+bw/2}" y="${H-8}" text-anchor="middle" font-size="10.5" fill="${css('--muted')}">${MESI[j]}</text>`; });
+  if (avg) g += `<line x1="${L}" x2="${W-Rr}" y1="${y(avg)}" y2="${y(avg)}" stroke="${css('--ink')}" stroke-width="1.2" stroke-dasharray="4 4"/><text x="${W-Rr}" y="${y(avg)-5}" text-anchor="end" font-size="11.5" fill="${css('--ink')}" paint-order="stroke" stroke="${css('--card')}" stroke-width="4">media ${eur0.format(avg)}</text>`;
+  el.innerHTML = `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spese mese per mese">${g}</svg>`;
+  const last = withD.at(-1), others = withD.filter(x=>x!==last), oAvg = others.length ? others.reduce((a,x)=>a+x.C+x.T,0)/others.length : 0, lt = last.C+last.T;
+  $('spAlert').innerHTML = others.length && oAvg && lt > oAvg*1.3
+    ? `<div class="alertbox" style="background:color-mix(in srgb,#dc2626 12%,var(--card))">⚠️ A <b>${MESIL[last.m]}</b> hai speso <b>${eur.format(lt)}</b> tra carburante e telefono: il ${pct.format(lt/oAvg-1)} in più della tua media (${eur.format(oAvg)}).</div>`
+    : others.length ? `<div class="alertbox" style="background:var(--green-soft)">✅ <b>${MESIL[last.m].charAt(0).toUpperCase()+MESIL[last.m].slice(1)}</b>: ${eur.format(lt)} tra carburante e telefono, in linea con la tua media.</div>` : '';
+}
+
 function render(keepWeeks){
   $('yearLbl').textContent = year;
   $('prevY').disabled = year <= FIRST_YEAR;
   const rows = calc(year);
-  renderStats(rows); renderQuarters(rows); growthChart(rows); weeksChart(rows);
+  renderStats(rows); renderJars(rows); renderMedals(rows); renderCal(rows); renderQuarters(rows); growthChart(rows); weeksChart(rows); renderMonths(rows);
   weeksChart(rows, 'chartSpese', 'lgSpese', 'spese', [{k:'C', n:'Carburante', c:css('--orange')},{k:'T', n:'Telefono', c:css('--purple')}], `Segna carburante e telefono nel Registro per vedere le barre del ${year}.`); splitChart(); renderSettings();
   if (keepWeeks) {
     rows.forEach(r => { const d = $('w'+r.w); if(!d) return; d.querySelector('.calc').innerHTML = calcHtml(r);
@@ -496,19 +622,20 @@ function download(name, text, type){ const a = document.createElement('a'); a.hr
 const stamp = () => new Date().toISOString().slice(0,10);
 $('bExport').onclick = () => { download(`piano-risparmio-backup-${stamp()}.json`, JSON.stringify(state,null,2), 'application/json'); toast('Backup scaricato'); };
 $('bImport').onclick = () => $('fImport').click();
-$('fImport').onchange = async e => { const f = e.target.files[0]; if(!f) return; try { const d = JSON.parse(await f.text()); if(!d || typeof d!=='object' || !d.weeks) throw 0; state = {settings:Object.assign({},DEF,d.settings||{}), weeks:d.weeks, honeyYear:(d.honeyYear&&typeof d.honeyYear==='object')?d.honeyYear:{}}; save(); render(); toast('Backup ripristinato'); } catch(err){ toast('File di backup non valido'); } e.target.value=''; };
+$('fImport').onchange = async e => { const f = e.target.files[0]; if(!f) return; try { const d = JSON.parse(await f.text()); if(!d || typeof d!=='object' || !d.weeks) throw 0; state = {settings:Object.assign({},DEF,d.settings||{}), weeks:d.weeks, honeyYear:(d.honeyYear&&typeof d.honeyYear==='object')?d.honeyYear:{}, jars:Array.isArray(d.jars)?d.jars:DEFJARS(), seen:Array.isArray(d.seen)?d.seen:[]}; renderJarEditor(); save(); render(); toast('Backup ripristinato'); } catch(err){ toast('File di backup non valido'); } e.target.value=''; };
 $('bCsv').onclick = () => { const lines = ['Anno;Settimana;Inizio;Entrata;Risparmio scelto;Carburante;Telefono;Consigliato;Totale risparmiato;Da spendere;Resto libero;Cumulato'];
   const years = new Set(Object.keys(state.weeks).map(k=>+k.slice(0,4))); years.add(year);
   [...years].sort().forEach(y => calc(y).forEach(r => { if (r.E==null && r.S==null && r.C==null && r.T==null) return; const f = v => v==null?'':v.toFixed(2).replace('.',','); lines.push([y,r.w,r.d.toISOString().slice(0,10),f(r.E),f(r.S),f(r.C),f(r.T),f(r.sug),f(r.tot),f(r.spend),f(r.free),f(r.cum)].join(';')); }));
   const hy = Object.keys(state.honeyYear).sort(); if (hy.length){ lines.push('', 'Anno;Entrata miele'); hy.forEach(y => lines.push(`${y};${(+state.honeyYear[y]).toFixed(2).replace('.',',')}`)); }
   download(`piano-risparmio-${stamp()}.csv`, '﻿'+lines.join('\n'), 'text/csv'); toast('CSV scaricato'); };
-$('bReset').onclick = () => { if (confirm('Vuoi cancellare tutte le entrate e ripristinare le impostazioni iniziali?')) { state = {settings:{...DEF}, weeks:{}, honeyYear:{}}; save(); render(); toast('Dati azzerati'); } };
+$('bReset').onclick = () => { if (confirm('Vuoi cancellare tutte le entrate e ripristinare le impostazioni iniziali?')) { state = {settings:{...DEF}, weeks:{}, honeyYear:{}, jars:DEFJARS(), seen:[]}; renderJarEditor(); save(); render(); toast('Dati azzerati'); } };
 
 $('hYear').addEventListener('change', () => { const v = num($('hYear').value.replace(',', '.')); if (v==null) delete state.honeyYear[year]; else state.honeyYear[year] = v; save(); render(true); });
+let booted = false;
 let tt; function toast(m){ const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>t.classList.remove('on'), 2200); }
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(()=>render(true), 150); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => render(true));
-render();
+renderJarEditor(); render(); booted = true;
 })();
 </script>
 </body>
