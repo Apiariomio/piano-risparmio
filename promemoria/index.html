@@ -38,7 +38,7 @@ header{background:var(--sun);padding-block:28px 22px}
 </div></header>
 <style>
 #bar{display:grid;gap:10px;padding-top:16px}
-#chips{display:flex;gap:6px;overflow-x:auto}
+#chips{scrollbar-width:none;display:flex;gap:6px;overflow-x:auto}
 #chips button{flex:none;border:2px solid var(--line);border-radius:22px}
 #chips [aria-pressed=true]{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
 ul{list-style:none;margin:0;padding:0}
@@ -51,6 +51,7 @@ li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
 .tx small{font-size:14px;color:var(--mut)}
 .done b{text-decoration:line-through;color:var(--mut)}
 .late h2,.late small{color:var(--red)}
+.gc{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-size:14px;font-weight:500}
 .mv{flex:none;font-size:14px;text-decoration:underline;padding:0 6px}
 #todo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:16px 0 0;padding:12px 14px;background:var(--sun);border-radius:12px;font-size:15px}
 #empty{padding:28px 0}#empty p{margin:0 0 12px}
@@ -76,7 +77,8 @@ label{display:grid;gap:4px;font-size:15px;font-weight:500}
 <details id="cfg"><summary>Backup e aiuto</summary>
 <p>La lista resta solo in questo browser. Scarica ogni tanto un backup: serve se cambi telefono o cancelli i dati del browser.</p>
 <div class="row"><button type="button" id="exp">Scarica backup</button><button type="button" id="impb">Ripristina backup</button><input id="imp" type="file" accept=".json,application/json" hidden></div>
-<p><b>Avvisi.</b> A suonare è il calendario del telefono. Tocca «Metti nel calendario», apri il file scaricato e conferma, poi controlla che l'evento abbia la notifica giusta. Se cambi, completi o elimini un promemoria, sistemalo anche nel calendario.</p></details>
+<p><b>Pulsante «Calendario».</b> Apre Google Calendar con il promemoria già scritto: lì scegli orario e notifica, poi salvi.</p>
+<p><b>Avvisi.</b> A suonare è il calendario del telefono. In alternativa al pulsante, tocca «Metti nel calendario», apri il file scaricato e conferma, poi controlla che l'evento abbia la notifica giusta. Se cambi, completi o elimini un promemoria, sistemalo anche nel calendario.</p></details>
 </main>
 <div id="toast" role="status" hidden><span id="msg"></span><button id="undo" type="button">Annulla</button></div>
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Modifica</h2><form id="ed">
@@ -168,10 +170,21 @@ function tick(id){const x=items.get(id),n=new Date();if(!x)return;
   if(x.done){put(id,cp(x,{done:0}));return}
   if(x.rep&&x.date){const y=cp(x,advance(x,n));put(id,y);say('Fatto. Torna '+nice(y.date)+'.',()=>put(id,x))}
   else{put(id,cp(x,{done:n.getTime()}));say('Fatto.',()=>put(id,x))}}
+const stamp=d=>iso(d).replace(/-/g,'')+'T'+p2(d.getHours())+p2(d.getMinutes())+'00';
+const start=x=>{const a=x.time?day(x.date):new Date(ring(x));if(x.time)a.setHours(+x.time.slice(0,2),+x.time.slice(3));return a};
+const rule=(x,a)=>{const dom=x.dom||a.getDate();return{d:'FREQ=DAILY',w:'FREQ=WEEKLY',m:'FREQ=MONTHLY'+(dom>28?';BYMONTHDAY='+Array.from({length:dom-27},(_,i)=>28+i).join(',')+';BYSETPOS=-1':''),y:'FREQ=YEARLY'}[x.rep]};
+function gcal(x){
+  const q=new URLSearchParams({action:'TEMPLATE',text:x.text});
+  if(x.date){const t=x.time||ring(x),a=t?start(x):day(x.date),R=rule(x,a);
+    q.set('dates',t?stamp(a)+'/'+stamp(new Date(+a+9e5)):x.date.replace(/-/g,'')+'/'+iso(plus(a,1)).replace(/-/g,''));
+    if(R)q.set('recur','RRULE:'+R)}
+  return'https://calendar.google.com/calendar/render?'+q.toString().replace(/\+/g,'%20')}
 function row(id,x,late){
   const li=el('li',x.done?'done':''),c=el('button','ck'),t=el('button','tx');
   c.type=t.type='button';c.setAttribute('aria-label',(x.done?'Riapri: ':'Segna come fatto: ')+x.text);c.onclick=()=>tick(id);
   t.append(el('b','',x.text),el('small','',[when(x),bell(x)&&bell(x)+(x.cal===sig(x)?' (inviato al calendario)':''),x.cat].filter(Boolean).join(' · ')));t.onclick=()=>edit(id);li.append(c,t);
+  if(!x.done){const g=el('a','gc','Calendario');g.href=gcal(x);g.target='_blank';g.rel='noopener';g.setAttribute('aria-label','Apri in Google Calendar: '+x.text);
+    g.onclick=()=>{if(wait(x))setTimeout(()=>{put(id,cp(x,{cal:sig(x)}));say('In Calendar scegli la notifica e salva.',()=>put(id,x))},400)};li.append(g)}
   if(late){const m=el('button','mv','A domani');m.type='button';m.onclick=()=>{put(id,cp(x,{date:iso(plus(new Date(),1))}));say('Spostato a domani.',()=>put(id,x))};li.append(m)}
   return li}
 function draw(){
@@ -205,11 +218,10 @@ $('clr').onclick=()=>{const d=[...items].filter(([,x])=>x.done);d.forEach(([i])=
 $('undo').onclick=()=>{$('toast').hidden=true;const f=back;back=null;f&&f()};
 function file(name,text,type){const u=URL.createObjectURL(new Blob([text],{type})),a=el('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9000)}
 function ics(list){
-  const ie=t=>t.replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,' '),f=d=>iso(d).replace(/-/g,'')+'T'+p2(d.getHours())+p2(d.getMinutes())+'00',now=new Date(),st=now.toISOString().replace(/[-:]|\.\d+/g,'');
+  const ie=t=>t.replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,' '),f=stamp,now=new Date(),st=now.toISOString().replace(/[-:]|\.\d+/g,'');
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Promemoria//IT','CALSCALE:GREGORIAN'];
   for(const[id,x]of list){
-    const ri=ring(x),a=x.time?day(x.date):new Date(ri);if(x.time)a.setHours(+x.time.slice(0,2),+x.time.slice(3));
-    const m=Math.round((a-ri)/6e4),dom=x.dom||a.getDate(),R={d:'FREQ=DAILY',w:'FREQ=WEEKLY',m:'FREQ=MONTHLY'+(dom>28?';BYMONTHDAY='+Array.from({length:dom-27},(_,i)=>28+i).join(',')+';BYSETPOS=-1':''),y:'FREQ=YEARLY'}[x.rep];
+    const ri=ring(x),a=start(x),m=Math.round((a-ri)/6e4),R=rule(x,a);
     L.push('BEGIN:VEVENT','UID:'+id+'@promemoria','SEQUENCE:'+Math.floor(now/1e3-17e8),'DTSTAMP:'+st,'DTSTART:'+f(a),'DTEND:'+f(new Date(+a+9e5)),...(R?['RRULE:'+R]:[]),'SUMMARY:'+ie(x.text),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(x.text),'TRIGGER:'+(m<0?'PT'+-m:'-PT'+m)+'M','END:VALARM','END:VEVENT')}
   L.push('END:VCALENDAR');
   return L.map(l=>{let o='';const c=[...l];while(c.length>36)o+=c.splice(0,36).join('')+'\r\n ';return o+c.join('')}).join('\r\n')+'\r\n'}
