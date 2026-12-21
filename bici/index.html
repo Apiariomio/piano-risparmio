@@ -190,6 +190,64 @@ th{font-size:13px;color:var(--mute);font-weight:600}th:first-child,td:first-chil
 <div id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Annulla</button></div>
 
 <script>
+/* Animazioni dei grafici: partono all'apertura e al cambio di scheda, mai mentre scrivi. */
+window.animateIn = function(root, numSel){
+  try{
+    if (!root || !Element.prototype.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    root.querySelectorAll('svg').forEach(svg => {
+      let i = 0;
+      svg.querySelectorAll('rect').forEach(r => {
+        const w = +r.getAttribute('width') || 0, h = +r.getAttribute('height') || 0;
+        if (!w || !h || r.getAttribute('fill') === 'transparent' || r.closest('defs')) return;
+        const hor = h <= 24 && w > h * 2.5;
+        r.style.transformBox = 'fill-box'; r.style.transformOrigin = hor ? 'left center' : 'center bottom';
+        r.animate([{transform: hor ? 'scaleX(0)' : 'scaleY(0)'}, {transform: 'none'}], {duration: 650, delay: Math.min(i++ * 35, 700), easing: ease, fill: 'backwards'});
+      });
+      svg.querySelectorAll('path,polyline').forEach(p => {
+        if (p.closest('defs') || p.getAttribute('stroke-dasharray')) return;
+        const f = p.getAttribute('fill');
+        if (f && f !== 'none') { p.animate([{opacity: 0}, {opacity: 1}], {duration: 900, delay: 200, easing: ease, fill: 'backwards'}); return; }
+        let L = 0; try { L = p.getTotalLength(); } catch (e) {}
+        if (!L) return;
+        p.animate([{strokeDasharray: L + ' ' + L, strokeDashoffset: L}, {strokeDasharray: L + ' ' + L, strokeDashoffset: 0}], {duration: 1200, easing: 'ease-in-out', fill: 'backwards'});
+      });
+      svg.querySelectorAll('circle').forEach(c => {
+        c.style.transformBox = 'fill-box'; c.style.transformOrigin = 'center';
+        c.animate([{opacity: 0, transform: 'scale(.2)'}, {opacity: 1, transform: 'none'}], {duration: 450, delay: 1000, easing: ease, fill: 'backwards'});
+      });
+    });
+    root.querySelectorAll('.progress i, .bar i, .pb i').forEach((b, k) => {
+      if (b.style.width) b.animate([{width: '0%'}], {duration: 900, delay: Math.min(k * 30, 600), easing: ease, fill: 'backwards'});
+    });
+    root.querySelectorAll('.jar .ji i').forEach((b, k) => {
+      if (b.style.height) b.animate([{height: '0%'}], {duration: 1100, delay: 150 + k * 150, easing: ease, fill: 'backwards'});
+    });
+    root.querySelectorAll('.cal i:not(.no)').forEach((q, k) => {
+      q.animate([{opacity: 0, transform: 'scale(.3)'}], {duration: 320, delay: Math.min(k * 10, 900), easing: ease, fill: 'backwards'});
+    });
+    root.querySelectorAll('.med').forEach((m, k) => {
+      m.animate([{opacity: 0, transform: 'translateY(8px)'}], {duration: 400, delay: Math.min(k * 40, 800), easing: ease, fill: 'backwards'});
+    });
+    if (numSel) root.querySelectorAll(numSel).forEach(countUp);
+  } catch (e) {}
+};
+function countUp(el){
+  const txt = el.textContent;
+  if (/\d:\d/.test(txt)) return;
+  const m = txt.match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/);
+  if (!m) return;
+  const tok = m[0], dec = (tok.split(',')[1] || '').length, val = parseFloat(tok.replace(/\./g, '').replace(',', '.'));
+  if (!val) return;
+  const fmt = new Intl.NumberFormat('it-IT', {minimumFractionDigits: dec, maximumFractionDigits: dec}), a = txt.slice(0, m.index), b = txt.slice(m.index + tok.length);
+  const t0 = performance.now(), D = 800;
+  (function step(t){ const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3);
+    if (el.textContent.indexOf(a) !== 0 && p > 0) return;
+    el.textContent = p < 1 ? a + fmt.format(val * e) + b : txt;
+    if (p < 1) requestAnimationFrame(step); })(t0);
+}
+</script>
+<script>
 {
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'], GG=['dom','lun','mar','mer','gio','ven','sab'];
@@ -448,7 +506,7 @@ function route(){const h=(location.hash||'#uscite').slice(1),v=['uscite','statis
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(v==='statistiche')drawWeeks()}
-addEventListener('hashchange',route);
+addEventListener('hashchange',()=>{route();const v=document.querySelector('.view.on');setTimeout(()=>window.animateIn&&animateIn(v,'.kpi .big'),40)});
 const roP=new ResizeObserver(drawProfile);roP.observe($('#profSvg'));const roW=new ResizeObserver(drawWeeks);roW.observe($('#wkSvg'));
 $('#mDate').value=iso(today());resetForm();route();renderAll();
 
@@ -459,6 +517,7 @@ function applyData(d,merge){if(!d||typeof d!=='object')throw 0;
   else{rides=R;maint=M}
   if(d.cfg)cfg={...DEF,...d.cfg};lsSave();renderChips();renderAll()}
 goLocal();
+setTimeout(()=>{if(!window.animateIn)return;animateIn(document.querySelector('section.hero'),'.kpi .big, #heroLine b');animateIn(document.querySelector('.view.on'))},120);
 /* importazione una tantum dal vecchio Diario (link con #importa=...) */
 if(location.hash.startsWith('#importa=')){try{const b=location.hash.slice(9).replace(/-/g,'+').replace(/_/g,'/');
   const d=JSON.parse(decodeURIComponent(escape(atob(b))));applyData(d,true);toast(`Importate ${d.rides.length} uscite e ${d.maint.length} componenti`)}catch(e){toast('Link di importazione non valido')}
