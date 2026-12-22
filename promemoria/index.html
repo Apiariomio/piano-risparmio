@@ -88,6 +88,23 @@ header{background:var(--sun);padding-top:28px}
 #tod{display:flex;flex-wrap:wrap;gap:6px 16px;margin:-8px 0 16px;font-size:15px}#tod>span{display:flex;align-items:center;gap:6px}
 #day{max-height:88%;overflow:auto}#day h2::first-letter{text-transform:uppercase}#day .shift{margin-bottom:12px}#day form{display:flex;gap:8px;margin:14px 0}#day form button{flex:none}#day p{margin:0 0 10px}#day .ro{padding-left:16px}
 .tchip,.tsm{font-family:var(--hd,"Sofia Sans Condensed",Figtree,sans-serif)}
+/* calendario a favo: esagoni in colonne, un giorno della settimana per colonna */
+#cald .cal{gap:0;margin:0 -10px;padding-right:4.545%;padding-bottom:8.4%}
+#cald .wd{width:133.33%;margin-bottom:4px;font-weight:600}
+#cald .cd{--b:light-dark(#fff3cf,#3a2b14);--e:light-dark(#e9b949,#8a6420);--hx:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);width:133.33%;aspect-ratio:1.1547;min-height:0;padding:0;border:0;border-radius:0;background:none;isolation:isolate;clip-path:var(--hx);align-items:center;outline:0}
+#cald .cd:nth-child(7n+2),#cald .cd:nth-child(7n+4),#cald .cd:nth-child(7n+6){transform:translateY(50%)}
+#cald .cd::before{content:"";position:absolute;inset:1.5px;z-index:-1;clip-path:var(--hx);background:linear-gradient(160deg,light-dark(#fff6,#ffffff1f) 0 22%,#fff0 60%),var(--b)}
+#cald .cd .bk{position:absolute;inset:1px;z-index:-2;clip-path:var(--hx);background:var(--e);filter:brightness(.86)}
+#cald .cd.td .bk{background:var(--ink);filter:none;inset:0}#cald .cd.td::before{inset:3.5px}
+#cald .cd:focus-visible .bk{background:var(--red);filter:none;inset:0}#cald .cd:focus-visible::before{inset:4px}
+#cald .cd.e{opacity:.38}
+#cald .cd .n{position:absolute;top:9%;left:0;right:0;text-align:center;font-size:12px;line-height:1.1}
+#cald .cd .c{margin:auto;font-size:clamp(16px,4.6vw,21px);line-height:1}
+#cald .cd.fe::after{top:11%;right:20%;width:8px;height:8px;box-shadow:0 0 0 1.5px #fff}
+#cald .cd .x{top:28%;right:9%;font-size:10px}
+#cald .cd .nt{left:9%;top:calc(50% - 4px);bottom:auto}
+#cald .cd .mk{left:0;right:0;bottom:7%;justify-content:center}#cald .cd .mk i{font-size:10px;padding:1px 2px}
+#cald .cd .tk{left:30%;right:30%;bottom:8%;height:5px}#cald .cd.ct .mk{left:auto;right:7%;bottom:auto;top:52%}#cald .cd.ct .c{padding-bottom:3px}
 /* grafici: stesso stile di Apiario@Turni */
 @keyframes g-pop{from{opacity:0;transform:translateY(12px) scale(.94)}}
 @keyframes g-draw{from{stroke-dashoffset:1}}
@@ -367,13 +384,13 @@ const shOf=k=>{const c=S.turni.shifts[k];return c&&T[c]?c:null};
 const dots=k=>{const c=DM[k]||(DM[k]=[...new Set([...items.values()].filter(x=>!x.done&&occurs(x,k)).map(x=>x.cat))]);return c.length?'<span class="tk">'+c.slice(0,4).map(z=>'<i data-c="'+esc(z)+'"></i>').join('')+'</span>':''};
 function busy(k,hm){if(!hm)return'';const v=mins(hm);for(const[d,o]of[[k,0],[iso(plus(day(k),-1)),1440]]){const c=shOf(d),p=c&&tspan(c);if(p&&v+o>=p[0]&&v+o<p[1])return c}return''}
 function monthCal(y,m){const days=new Date(y,m,0).getDate(),off=(new Date(y,m-1,1).getDay()+6)%7,H=hol(y),ym=y+'-'+pad(m);
- let cells=['L','M','M','G','V','S','D'].map((w,j)=>`<div class="wd${j===6?' su':''}">${w}</div>`).join('')+'<div class="cd e"></div>'.repeat(off);
+ let cells=['L','M','M','G','V','S','D'].map((w,j)=>`<div class="wd${j===6?' su':''}">${w}</div>`).join('')+'<div class="cd e"><span class="bk"></span></div>'.repeat(off);
  let tot=0,nt=0,ex=0,fe=0,cnt={},nb=0,nk=0;const FL=[];
  for(let d=1;d<=days;d++){const k=ym+'-'+pad(d),c=shOf(k),t=c&&T[c],wd=(off+d-1)%7,fh=H[k],x=+S.turni.extra[k]||0,nn=S.turni.notes[k],bee=S.turni.bees[k],bk=S.turni.bike[k];
   if(c){tot+=thours(c);nt+=tnight(c);cnt[c]=(cnt[c]||0)+1;if(fh)fe+=thours(c)}ex+=x;if(bee)nb++;if(bk)nk++;if(fh)FL.push(`<b>${d}</b> ${esc(fh)}`);
-  cells+=`<button class="cd${wd===6?' su':''}${fh?' fe':''}${t?' sh':''}${k===today()?' td':''}${dots(k)?' ct':''}" data-day="${k}"${t?` style="background:${t.bg};color:${t.fg};border-color:${t.bd||t.bg}"`:''} aria-label="${d} ${MESI[m-1]}${fh?', '+esc(fh):''}${t?', '+esc(t.n):''}${bee?', controllo api':''}${bk?', bici':''}${dots(k)?', cose da fare':''}"><span class="n">${d}</span><span class="c">${c||''}</span>${x?`<span class="x">+${nf(x)}</span>`:''}${nn?'<span class="nt"></span>':''}<span class="mk">${bk?'<i>🚴</i>':''}${bee?'<i class="b">🐝</i>':''}</span>${dots(k)}</button>`}
+  cells+=`<button class="cd${wd===6?' su':''}${fh?' fe':''}${t?' sh':''}${k===today()?' td':''}${dots(k)?' ct':''}" data-day="${k}"${t?` style="--b:${t.bg};--e:${t.bd||t.bg};color:${t.fg}"`:''} aria-label="${d} ${MESI[m-1]}${fh?', '+esc(fh):''}${t?', '+esc(t.n):''}${bee?', controllo api':''}${bk?', bici':''}${dots(k)?', cose da fare':''}"><span class="bk"></span><span class="n">${d}</span><span class="c">${c||''}</span>${x?`<span class="x">+${nf(x)}</span>`:''}${nn?'<span class="nt"></span>':''}<span class="mk">${bk?'<i>🚴</i>':''}${bee?'<i class="b">🐝</i>':''}</span>${dots(k)}</button>`}
  const lib=(cnt.R||0)+(cnt.CG||0)+(cnt.LP||0);
- return`<section class="mo"><h3 style="text-transform:capitalize;margin:0 0 8px">${MESI[m-1]} ${y}</h3><div class="cal">${cells}</div>
+ return`<section class="mo"><h3 style="text-transform:capitalize;margin:0 0 8px">${MESI[m-1]} ${y}</h3><div class="cal">${cells}${'<div class="cd e"><span class="bk"></span></div>'.repeat((7-(off+days)%7)%7)}</div>
  ${FL.length?`<p class="small" style="margin:8px 0 0"><span class="fdot"></span> Festività: ${FL.join(' · ')}</p>`:''}
  <p class="msum"><span><b>${nf(tot)} h</b> lavoro</span><span><b>${nf(nt)} h</b> notte</span>${fe?`<span><b>${nf(fe)} h</b> festive</span>`:''}${ex?`<span><b>${nf(ex)} h</b> straord.</span>`:''}<span><b>${lib}</b> liberi</span><span><b>${nb}</b> 🐝</span><span><b>${nk}</b> 🚴</span></p></section>`}
 function cgStat(y){const c=S.turni.cg[y]||{},tot=c.tot==null?31:+c.tot,rip=+c.rip||0,fuori=+c.fuori||0;let fatti=fuori,prog=0;
