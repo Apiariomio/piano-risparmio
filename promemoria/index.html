@@ -45,10 +45,10 @@ header{background:var(--sun);padding-top:28px}
 [data-c=Salute]{--t:light-dark(#ffd3df,#541f30);--s:light-dark(#a81a45,#ff9db6)}
 [data-c=Soldi]{--t:light-dark(#c0eee7,#0d3d38);--s:light-dark(#0a6a60,#74ddd0)}
 [data-c=Altro]{--t:light-dark(#ebe5d5,#35301f);--s:light-dark(#5e573f,#d2c8a9)}
-#view{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:16px;padding:4px;border-radius:16px;background:var(--line)}
-#view button{border-radius:12px;font-weight:600}#view [aria-pressed=true]{background:var(--btn);color:var(--btnt)}
+#view{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:4px;margin-top:16px;padding:4px;border-radius:16px;background:var(--line)}
+#view button{padding:0 4px;border-radius:12px;font-weight:600}#view [aria-pressed=true]{background:var(--btn);color:var(--btnt)}
 /* calendario turni: stesso stile di Apiario@Turni */
-#cald,#day{--hd:"Sofia Sans Condensed",Figtree,system-ui,sans-serif;--bg:light-dark(#fbf5e8,#16100a);--card:light-dark(#fffdf8,#221a11);--ink:light-dark(#24190d,#f5ebd9);--mute:light-dark(#76644d,#b6a58c);--line:light-dark(#ecdcbd,#3b2e1e);--pro:light-dark(#3a2413,#0e0905);--hon:#f2a516;--honD:light-dark(#a96300,#f7b23b);--wax:light-dark(#fde9b6,#4a3714);--red:light-dark(#c2361e,#ff6f55);--grn:light-dark(#3d7a2a,#8cc96f);--org:#ea8a0d;--blu:light-dark(#2f6db5,#7fb2ef)}
+#cald,#day,#graf{--hd:"Sofia Sans Condensed",Figtree,system-ui,sans-serif;--bg:light-dark(#fbf5e8,#16100a);--card:light-dark(#fffdf8,#221a11);--ink:light-dark(#24190d,#f5ebd9);--mute:light-dark(#76644d,#b6a58c);--line:light-dark(#ecdcbd,#3b2e1e);--pro:light-dark(#3a2413,#0e0905);--hon:#f2a516;--honD:light-dark(#a96300,#f7b23b);--wax:light-dark(#fde9b6,#4a3714);--red:light-dark(#c2361e,#ff6f55);--grn:light-dark(#3d7a2a,#8cc96f);--org:#ea8a0d;--blu:light-dark(#2f6db5,#7fb2ef)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .wd{font-size:13px;color:var(--mute);text-align:center}.wd.su{color:var(--red)}
 .cd{position:relative;min-height:62px;padding:3px 5px;border-radius:10px;display:flex;flex-direction:column;align-items:stretch;text-align:left;font-weight:500}
@@ -88,6 +88,82 @@ header{background:var(--sun);padding-top:28px}
 #tod{display:flex;flex-wrap:wrap;gap:6px 16px;margin:-8px 0 16px;font-size:15px}#tod>span{display:flex;align-items:center;gap:6px}
 #day{max-height:88%;overflow:auto}#day h2::first-letter{text-transform:uppercase}#day .shift{margin-bottom:12px}#day form{display:flex;gap:8px;margin:14px 0}#day form button{flex:none}#day p{margin:0 0 10px}#day .ro{padding-left:16px}
 .tchip,.tsm{font-family:var(--hd,"Sofia Sans Condensed",Figtree,sans-serif)}
+/* grafici: stesso stile di Apiario@Turni */
+@keyframes g-pop{from{opacity:0;transform:translateY(12px) scale(.94)}}
+@keyframes g-draw{from{stroke-dashoffset:1}}
+@keyframes g-fin{from{opacity:0}}
+@keyframes g-pin{from{transform:scale(0)}}
+@keyframes g-grow{from{transform:scaleY(0)}}
+@keyframes g-spin{from{transform:rotate(-270deg) scale(.6);opacity:0}}
+@keyframes g-wid{from{width:0}}
+#graf .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+#graf .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+#graf .kpi b{display:block;font:800 clamp(26px,5vw,36px)/1 var(--hd);white-space:nowrap}
+#graf .kpi span{font-size:14px;color:var(--mute)}
+#graf .st .kpi{position:relative;overflow:hidden}
+#graf .st .kpi b{font-size:30px}
+#graf .st .kpi b span{font:inherit;display:inline;color:inherit;margin:0}
+#graf .st .ke{position:absolute;right:10px;top:8px;font-size:22px;opacity:.85}
+#graf .st .kpi em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--mute);margin-top:2px}
+#graf .st .kpi em.up{color:#c0392b}
+#graf .st .kpi em.dn{color:#2e8b3d}
+#graf .pop{animation:g-pop .5s cubic-bezier(.2,.9,.3,1.3) both}
+#graf .ach{width:100%;height:auto;display:block;overflow:visible}
+#graf .ach .gl{stroke:var(--line);stroke-dasharray:3 4}
+#graf .ach .mx{font-size:11px;fill:var(--mute);text-anchor:middle;font-family:Figtree}
+#graf .ach .pv{font-size:10.5px;font-weight:800;fill:var(--ink);text-anchor:middle;font-family:Figtree;animation:g-fin .4s ease both;animation-delay:var(--d,1s)}
+#graf .aline{fill:none;stroke:#e08a00;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0;animation:g-draw 1.2s ease-out both}
+#graf .prev{fill:none;stroke:var(--mute);stroke-width:1.6;stroke-dasharray:4 4;opacity:.6}
+#graf .afill{animation:g-fin .8s .6s ease both}
+#graf .pt .dot{fill:var(--card);stroke:#e08a00;stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:g-pin .35s both;animation-delay:var(--d)}
+#graf .pt,#graf .bg{cursor:pointer}
+#graf .pt.on .dot{fill:#e08a00}
+#graf .pt.on .mx,#graf .bg.on .mx{fill:var(--ink);font-weight:800}
+#graf .bg.on .grow{filter:drop-shadow(0 0 4px rgba(242,165,22,.9))}
+#graf .ach .afill,#graf .ach .aline,#graf .ach .prev,#graf .ach .gl,#graf .selx,#graf .ach text{pointer-events:none}
+#graf .selx{stroke:#e08a00;stroke-width:1.5;stroke-dasharray:2 3;opacity:.6;transition:all .3s}
+#graf .grow{transform-box:fill-box;transform-origin:bottom;animation:g-grow .7s cubic-bezier(.2,.8,.2,1) both}
+#graf .bg .pv{animation-delay:.8s}
+#graf .mdh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#graf .mdh b{font:800 22px var(--hd)}
+#graf .mdg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#graf .md{background:var(--wax);border-radius:12px;padding:8px 4px;text-align:center;animation:g-pop .35s both}
+#graf .md span{font-size:18px;display:block}
+#graf .md b{font:800 20px var(--hd);display:block}
+#graf .md small{color:var(--mute);font-size:11px}
+#graf .ringw{position:relative;width:200px;max-width:70%;margin:6px auto 10px}
+#graf .ring{width:100%;display:block;transform:rotate(-90deg);animation:g-spin 1s cubic-bezier(.2,.8,.2,1) both}
+#graf .seg2{cursor:pointer;transition:opacity .25s}
+#graf .seg2.dim{opacity:.25}
+#graf .ringc{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+#graf .ringc b{font:800 34px var(--hd);display:block;line-height:1}
+#graf .ringc span{font-size:12px;color:var(--mute)}
+#graf .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#graf .chip{min-height:38px;padding:0 10px;border-radius:999px;display:inline-flex;gap:6px;align-items:center;font-size:14px}
+#graf .chip b{background:var(--c);color:var(--f);border-radius:6px;padding:1px 6px;font-size:12px}
+#graf .chip.on{outline:3px solid var(--hon)}
+#graf .cgbar{height:22px;border-radius:999px;background:var(--line);overflow:hidden}
+#graf .cgbar i{display:block;height:100%;width:var(--w);background:linear-gradient(90deg,#c8a6f0,#8a5cd1);border-radius:999px;animation:g-wid 1.1s cubic-bezier(.2,.8,.2,1) both}
+#graf .heat{display:grid;gap:3px}
+#graf .hr{display:grid;grid-template-columns:1.2em repeat(31,minmax(0,1fr));gap:2px;align-items:center}
+#graf .hr small{font-size:11px;color:var(--mute);font-weight:700}
+#graf .hr i{aspect-ratio:1;border-radius:3px;background:var(--line);position:relative;cursor:pointer;animation:g-fin .4s both}
+#graf .hr i.no{visibility:hidden}
+#graf .hr i.hf{box-shadow:inset 0 0 0 1.5px #d0021b}
+#graf .hr i.td{outline:2px solid var(--ink);outline-offset:1px}
+#graf .hr i.xs::after{content:'';position:absolute;right:-1px;top:-1px;width:4px;height:4px;border-radius:50%;background:#e06a00}
+#graf .tb div{grid-template-columns:3.4em minmax(0,1fr) 9.5em}
+#graf .leg span{display:inline-flex;align-items:center;gap:5px;margin-right:12px}
+#graf .leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+#graf .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+#graf .card>h3:first-child{margin-top:0}
+#graf table{border-collapse:collapse;width:100%;font-size:15px}
+#graf th,#graf td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+#graf th{font-weight:600;color:var(--mute);white-space:nowrap;font-size:14px}
+#graf .scroll{overflow-x:auto}
+#graf{background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif;margin:16px -18px 0;padding:18px}
+#graf h2,#graf h3{font-family:var(--hd);font-weight:800;line-height:1.05}#graf h2{margin:0 0 14px;font-size:clamp(26px,5vw,34px)}#graf h3{margin:0 0 10px;font-size:22px}
+#graf .mute{color:var(--mute)}#graf .small{font-size:14px}#graf .chip{border:1px solid var(--line);background:var(--card);font-weight:600}
 #bar{display:grid;gap:10px;padding-top:16px}
 #chips{scrollbar-width:none;display:flex;gap:6px;overflow-x:auto}
 #chips button{flex:none;display:flex;align-items:center;gap:6px;background:var(--t,var(--box));color:var(--s,var(--ink));border:2px solid var(--t,var(--line));border-radius:22px;font-weight:500}
@@ -122,7 +198,7 @@ label{display:grid;gap:4px;font-size:15px;font-weight:500}
 #del{color:var(--red)}
 </style>
 <main class="w">
-<div id="view" role="group" aria-label="Vista"><button type="button" id="v-l">Cose da fare</button><button type="button" id="v-c">Turni</button></div>
+<div id="view" role="group" aria-label="Vista"><button type="button" id="v-l">Cose da fare</button><button type="button" id="v-c">Turni</button><button type="button" id="v-g">Grafici</button></div>
 <div id="bar" hidden><div id="chips" role="group" aria-label="Categorie"></div><input id="q" type="search" aria-label="Cerca" placeholder="Cerca"></div>
 <div id="empty" hidden><h2>Ancora niente in lista</h2><p>Scrivi qui sopra la prima cosa da ricordare.</p></div>
 <div id="todo" hidden><span id="todot"></span><button class="main" id="cal" type="button">Attiva avvisi</button></div>
@@ -131,6 +207,7 @@ label{display:grid;gap:4px;font-size:15px;font-weight:500}
 <div class="miss" id="miss" hidden><p><b>Non trovo i turni in questo browser.</b></p><p class="small">Apri Apiario@Turni sul telefono, scarica il backup dalle Impostazioni e caricalo qui.</p><button type="button" class="main" id="tup">Carica i turni</button><input type="file" id="tfile" accept=".json,application/json" hidden></div>
 <div id="cg"></div><div class="mos" id="mos"></div><div id="leg"></div><div id="app"></div>
 <a id="edt" href="https://apiariomio.github.io/Apiario/#turni" target="_blank" rel="noopener">Cambia i turni in Apiario@Turni</a></section>
+<section id="graf" hidden></section>
 <div id="list"></div>
 <details id="arc" hidden><summary id="arcs"></summary><ul id="old"></ul><button id="clr" type="button">Svuota i completati</button></details>
 <details id="cfg"><summary>Backup e aiuto</summary>
@@ -324,6 +401,62 @@ function dayBox(){
   $('dl').replaceChildren(...l.map(([i,x])=>row(i,x,false,k)))}
 function go(n){const[y,m]=mon.split('-').map(Number);mon=iso(new Date(y,m-1+n,1)).slice(0,7);draw()}
 function strip(){$('tod').hidden=!HAS;if(!HAS)return;$('tod').innerHTML=[['Oggi',0],['Domani',1]].map(([t,i])=>{const c=shOf(iso(plus(new Date(),i)));return'<span>'+t+' '+(c?chip(c,'tsm')+'<b>'+(trange(c)||esc(T[c].n))+'</b>':'nessun turno')+'</span>'}).join('')}
+function openDay(k){sel=k;$('dtxt').value='';dayBox();$('day').showModal();$('dno').focus()}
+/* ===== grafici: copia di "Grafici dei turni" di Apiario@Turni, sugli stessi dati letti ===== */
+const GR=(()=>{
+const R=document.getElementById('graf'),$=q=>R.querySelector(q),$$=q=>[...R.querySelectorAll(q)],UI={};let TODAY='',CY='',last='';
+const WORK=['B1','B2','P','M','N'];
+function tStats(y){const M=Array.from({length:12},()=>({ore:0,str:0,mal:0,cg:0,lp:0,not:0,fest:0,bici:0,lav:0})),cnt={},H=hol(y),pre=y+'-';
+ Object.entries(S.turni.shifts).forEach(([k,c])=>{if(!k.startsWith(pre)||!T[c])return;const o=M[+k.slice(5,7)-1];cnt[c]=(cnt[c]||0)+1;
+  if(WORK.includes(c)){o.lav++;o.ore+=thours(c);if(c==='N')o.not++;if(H[k]||new Date(k+'T12:00').getDay()===0)o.fest++}
+  else if(c==='MAL')o.mal++;else if(c==='CG')o.cg++;else if(c==='MC'){o.cg+=.5;o.ore+=thours('MC')}else if(c==='LP')o.lp++});
+ Object.entries(S.turni.extra).forEach(([k,v])=>{if(k.startsWith(pre))M[+k.slice(5,7)-1].str+=+v||0});
+ Object.keys(S.turni.bike).forEach(k=>{if(k.startsWith(pre))M[+k.slice(5,7)-1].bici++});
+ const tot={};Object.keys(M[0]).forEach(f=>tot[f]=M.reduce((a,o)=>a+o[f],0));return{M,cnt,tot}}
+const MESL=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+let STD=null;
+function smooth(P){if(P.length<2)return'';let d='M'+P[0].join(',');for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2,t=.18;d+=` C${(p1[0]+(p2[0]-p0[0])*t).toFixed(1)},${(p1[1]+(p2[1]-p0[1])*t).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])*t).toFixed(1)},${(p2[1]-(p3[1]-p1[1])*t).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`}return d}
+const SX=i=>18+i*(304/11);
+function strChart(M,PM,sel){const v=M.map(o=>o.str),pv=PM.map(o=>o.str),mx=Math.max(4,...v,...pv),Y=x=>128-x/mx*104,P=v.map((x,i)=>[SX(i),Y(x)]),PP=pv.map((x,i)=>[SX(i),Y(x)]),line=smooth(P),hasP=pv.some(x=>x);
+ return`<svg viewBox="0 0 340 158" class="ach" role="img" aria-label="Straordinari mese per mese"><defs><linearGradient id="gst" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2a516" stop-opacity=".55"/><stop offset="1" stop-color="#f2a516" stop-opacity="0"/></linearGradient></defs>
+ ${[.25,.5,.75,1].map(f=>`<line x1="10" x2="330" y1="${Y(mx*f)}" y2="${Y(mx*f)}" class="gl"/>`).join('')}
+ ${hasP?`<path d="${smooth(PP)}" class="prev"/>`:''}
+ <path d="${line} L${SX(11)},128 L${SX(0)},128Z" fill="url(#gst)" class="afill"/><path d="${line}" class="aline" pathLength="1"/>
+ <line id="selx" x1="${SX(sel)}" x2="${SX(sel)}" y1="18" y2="128" class="selx"/>
+ ${P.map((p,i)=>`<g class="pt${i===sel?' on':''}" data-act="stm" data-v="${i}" style="--d:${.9+i*.05}s"><circle cx="${p[0]}" cy="${p[1]}" r="15" fill="transparent"/><circle cx="${p[0]}" cy="${p[1]}" r="4.5" class="dot"/><text x="${p[0]}" y="${p[1]-10}" class="pv">${v[i]?nf(v[i]):''}</text><text x="${p[0]}" y="148" class="mx">${'GFMAMGLASOND'[i]}</text></g>`).join('')}</svg>
+ <p class="small leg" style="margin:4px 0 0"><span><i style="background:#f2a516"></i>ore di straordinario</span>${hasP?`<span><i style="background:transparent;border-top:2px dashed var(--mute);height:0;border-radius:0"></i>anno prima</span>`:''}</p>`}
+function absChart(M,sel){const S3=[['mal','#6b3e1f'],['cg','#b48ae6'],['lp','#e6c200']],mx=Math.max(3,...M.map(o=>o.mal+o.cg+o.lp)),H=104;
+ return`<svg viewBox="0 0 340 158" class="ach" role="img" aria-label="Assenze mese per mese">${M.map((o,i)=>{let y=128;const t=o.mal+o.cg+o.lp;return`<g class="bg${i===sel?' on':''}" data-act="stm" data-v="${i}"><rect x="${SX(i)-12}" y="10" width="24" height="122" fill="transparent"/><g class="grow" style="animation-delay:${i*.05}s">${S3.map(([k,c])=>{if(!o[k])return'';const h=o[k]/mx*H;y-=h;return`<rect x="${SX(i)-9}" y="${y}" width="18" height="${h}" fill="${c}" rx="3"/>`}).join('')}</g><text x="${SX(i)}" y="${y-5}" class="pv">${t?nf(t):''}</text><text x="${SX(i)}" y="148" class="mx">${'GFMAMGLASOND'[i]}</text></g>`}).join('')}</svg>
+ <p class="small leg" style="margin:4px 0 0"><span><i style="background:#6b3e1f"></i>malattia</span><span><i style="background:#b48ae6"></i>congedo</span><span><i style="background:#e6c200"></i>Lp</span></p>`}
+function ring(cnt){const D=TT.filter(t=>cnt[t.c]).sort((a,b)=>cnt[b.c]-cnt[a.c]),tot=D.reduce((a,t)=>a+cnt[t.c],0);let off=0;
+ return`<div class="ringw"><svg viewBox="0 0 160 160" class="ring"><circle cx="80" cy="80" r="58" fill="none" stroke="var(--line)" stroke-width="22"/>${D.map(t=>{const f=cnt[t.c]/tot*100,el=`<circle cx="80" cy="80" r="58" fill="none" stroke="${t.bd&&t.c!=='R'?t.bd:t.bg}" stroke-width="22" pathLength="100" stroke-dasharray="${Math.max(f-.6,.1)} ${100-f+.6}" stroke-dashoffset="${-off}" data-act="sts" data-c="${t.c}" class="seg2"/>`;off+=f;return el}).join('')}</svg>
+ <div class="ringc" id="ringc"><b>${tot}</b><span>giorni segnati</span></div></div>
+ <div class="chips">${D.map(t=>`<button class="chip" data-act="sts" data-c="${t.c}" style="--c:${t.bg};--f:${t.fg}"><b>${t.c}</b>${cnt[t.c]}</button>`).join('')}</div>`}
+function mdet(y,M,i){const o=M[i],row=(e,v,l)=>`<div class="md"><span>${e}</span><b data-cnt="${v}">${nf(v)}</b><small>${l}</small></div>`;
+ return`<div class="mdh"><b>${MESL[i]} ${y}</b><span class="mute small">${o.lav} turni di lavoro</span></div><div class="mdg">${row('⏱',Math.round(o.ore),'ore')}${row('➕',o.str,'straord.')}${row('🤒',o.mal,'malattia')}${row('🌴',o.cg,'congedo')}${row('📄',o.lp,'Lp')}${row('🌙',o.not,'notti')}${row('🎉',o.fest,'festivi')}${row('🚴',o.bici,'bici')}</div>`}
+function heat(y){const H=hol(+y);let h='';for(let m=1;m<=12;m++){const n=new Date(+y,m,0).getDate();h+=`<div class="hr"><small>${'GFMAMGLASOND'[m-1]}</small>${Array.from({length:31},(_,d)=>{if(d>=n)return'<i class="no"></i>';const k=y+'-'+pad(m)+'-'+pad(d+1),c=S.turni.shifts[k],t=T[c],x=+S.turni.extra[k]||0;return`<i data-act="hday" data-k="${k}" class="${k===TODAY?'td ':''}${x?'xs ':''}${H[k]?'hf':''}" style="${t?`background:${t.bg}`:''}"></i>`}).join('')}</div>`}return`<div class="heat" style="--r:0">${h}</div>`}
+function vStatT(){const ys=[...new Set([CY,...Object.keys(S.turni.shifts).map(k=>k.slice(0,4))])].sort().reverse(),y=ys.includes(String(UI.sty))?String(UI.sty):String(CY),{M,cnt,tot}=tStats(y),P=tStats(String(+y-1)),cg=cgStat(+y);
+ let sel=UI.stm!=null&&UI.sty==y?+UI.stm:(y===TODAY.slice(0,4)?+TODAY.slice(5,7)-1:11);STD={y,M};
+ const dl=(a,b,col)=>{if(!b)return'';const d=a-b,pc=Math.round(d/b*100);return`<em class="${!col?'':d>0?'up':d<0?'dn':''}">${d>0?'▲':d<0?'▼':'='} ${Math.abs(pc)}% sul ${+y-1}</em>`};
+ const K=[['⏱',Math.round(tot.ore),' h','ore lavorate',dl(tot.ore,P.tot.ore)],['➕',tot.str,' h','straordinari',dl(tot.str,P.tot.str)],['🤒',tot.mal,'','giorni di malattia',dl(tot.mal,P.tot.mal,1)],['🌴',tot.cg,'','congedo usato',`<em>ne restano ${nf(cg.res)}</em>`],['🌙',tot.not,'','notti',dl(tot.not,P.tot.not)],['🎉',tot.fest,'','domeniche e feste',''],['📄',tot.lp,'','giorni Lp',''],['🚴',tot.bici,'','uscite in bici','']];
+ const has=Object.keys(cnt).length||tot.str,cgp=Math.min(100,cg.tot+(+cg.rip||0)?((cg.tot+(+cg.rip||0))-cg.res)/(cg.tot+(+cg.rip||0))*100:0);
+ return`<h2 class="h2">Grafici dei turni</h2><div class="row" style="margin:-4px 0 12px"><div class="seg" role="group" aria-label="Anno" style="flex:0 1 auto">${ys.slice(0,4).map(a=>`<button data-act="sty" data-v="${a}" aria-pressed="${a===y}">${a}</button>`).join('')}</div></div>
+ ${has?`<div class="kpis st">${K.map((k,i)=>`<div class="kpi pop" style="animation-delay:${i*.06}s"><span class="ke">${k[0]}</span><b><span data-cnt="${k[1]}">0</span>${k[2]}</b><span>${k[3]}</span>${k[4]}</div>`).join('')}</div>
+ <div class="card" style="margin-top:14px"><h3>Tocca un mese</h3><div id="mdet">${mdet(y,M,sel)}</div></div>
+ <div class="card"><h3>Straordinari</h3>${strChart(M,P.M,sel)}</div>
+ <div class="card"><h3>Assenze</h3>${absChart(M,sel)}</div>
+ <div class="card"><h3>Il mix dei tuoi turni</h3><p class="mute small" style="margin-top:-4px">Tocca un colore per vedere quanti.</p>${ring(cnt)}</div>
+ <div class="card"><h3>Congedo ${y}</h3><div class="cgbar"><i style="--w:${cgp}%"></i></div><p class="small" style="margin:6px 0 0"><b>${nf(tot.cg)}</b> usati · <b>${nf(cg.res)}</b> ancora da fare</p></div>
+ <div class="card"><h3>L’anno a colpo d’occhio</h3><p class="mute small" style="margin-top:-4px">Ogni quadratino è un giorno, colorato con il turno. Puntino arancio = straordinario, bordo rosso = festa. Toccalo per i dettagli.</p>${heat(y)}</div>
+ <details class="card"><summary style="font-weight:700;min-height:44px;display:flex;align-items:center;cursor:pointer">Tabella mese per mese</summary><div class="scroll"><table><thead><tr><th>Mese</th><th>Ore</th><th>Straord.</th><th>Malattia</th><th>Congedo</th><th>Lp</th><th>Notti</th></tr></thead><tbody>${M.map((o,i)=>`<tr><td style="text-transform:capitalize">${MESN[i]}</td><td>${nf(o.ore)}</td><td>${nf(o.str)}</td><td>${nf(o.mal)}</td><td>${nf(o.cg)}</td><td>${nf(o.lp)}</td><td>${nf(o.not)}</td></tr>`).join('')}<tr style="font-weight:800"><td>Totale</td><td>${nf(tot.ore)}</td><td>${nf(tot.str)}</td><td>${nf(tot.mal)}</td><td>${nf(tot.cg)}</td><td>${nf(tot.lp)}</td><td>${nf(tot.not)}</td></tr></tbody></table></div></details>`
+ :`<div class="card"><p style="margin:0">Nel ${y} non ci sono ancora turni segnati. Appena ci sono i turni, qui vedrai ore, straordinari e assenze.</p></div>`}`}
+function countUp(root){const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;(root||document).querySelectorAll('[data-cnt]').forEach(el=>{const to=+el.dataset.cnt;if(rm||!to){el.textContent=nf(to);return}const t0=performance.now(),D=900;const f=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=nf(k<1?(to%1?Math.round(to*e*2)/2:Math.round(to*e)):to);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
+function selMonth(i){if(!STD)return;UI.stm=i;$('#mdet').innerHTML=mdet(STD.y,STD.M,i);countUp($('#mdet'));$$('[data-act=stm]').forEach(g=>g.classList.toggle('on',+g.dataset.v===i));const l=$('#selx');if(l){l.setAttribute('x1',SX(i));l.setAttribute('x2',SX(i))}}
+R.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='sty'){UI.sty=b.dataset.v;delete UI.stm;go(true)}else if(a==='stm'){UI.sty=STD.y;selMonth(+b.dataset.v)}else if(a==='hday')openDay(b.dataset.k);
+  else if(a==='sts'){const c=b.dataset.c,t=T[c],n=$$('.chip').length?+[...$$('.chip')].find(x=>x.dataset.c===c).textContent.replace(c,''):0;$('#ringc').innerHTML=`<b style="color:inherit">${n}</b><span>${esc(t.n)}</span>`;$$('.seg2').forEach(x=>x.classList.toggle('dim',x.dataset.c!==c));$$('.chip').forEach(x=>x.classList.toggle('on',x.dataset.c===c))}};
+function go(force){TODAY=today();CY=TODAY.slice(0,4);const k=TODAY+JSON.stringify(S.turni);if(!force&&k===last)return;last=k;R.innerHTML=vStatT();countUp(R)}
+return go})();
 function draw(){
   DM={};strip();if($('day').open)dayBox();
   const n=new Date(),td=iso(n),tw=iso(plus(n,1)),hm=p2(n.getHours())+':'+p2(n.getMinutes()),q=$('q').value.trim().toLowerCase();
@@ -336,9 +469,9 @@ function draw(){
   const C=view==='c',L=open.filter(([,x])=>late(x)).length,O=open.filter(([,x])=>x.date===td&&!late(x)).length;
   $('sum').textContent=off?'Questo browser non mi lascia salvare: quello che scrivi si perde.':!ready&&!all.length?'Carico i tuoi promemoria…':(O?O+(O===1?' cosa':' cose')+' ancora per oggi':'Niente altro per oggi')+(L?', '+L+(L===1?' scaduta':' scadute'):'')+'.';
   const W=open.filter(([,x])=>wait(x)).length;$('todo').hidden=!W;$('todot').textContent=W===1?'1 avviso da attivare sul telefono':W+' avvisi da attivare sul telefono';
-$('v-l').setAttribute('aria-pressed',!C);$('v-c').setAttribute('aria-pressed',C);$('cald').hidden=!C;$('list').hidden=C;if(C){month();$('bar').hidden=true}
+const G=view==='g';$('v-l').setAttribute('aria-pressed',view==='l');$('v-g').setAttribute('aria-pressed',G);$('graf').hidden=!G;if(G)GR();$('v-c').setAttribute('aria-pressed',C);$('cald').hidden=!C;$('list').hidden=view!=='l';if(C)month();if(G)$('todo').hidden=true;
   $('mix').replaceChildren(...CATS.flatMap(c=>{const n=open.filter(([,x])=>x.cat===c).length;if(!n)return[];const e=el('i');e.dataset.c=c;e.style.flex=n;return[e]}));
-  $('empty').hidden=C||!(ready||off)||open.length>0;$('bar').hidden=C||!open.length;
+  $('empty').hidden=view!=='l'||!(ready||off)||open.length>0;$('bar').hidden=view!=='l'||!open.length;
   const dn=all.filter(([,x])=>x.done).sort((a,b)=>b[1].done-a[1].done);
   $('arc').hidden=!dn.length;$('arcs').textContent='Completati ('+dn.length+')';$('old').replaceChildren(...dn.slice(0,50).map(([i,x])=>row(i,x)));
   for(const b of $('chips').children)b.setAttribute('aria-pressed',b.dataset.c===cat)}
@@ -348,10 +481,10 @@ $('e-cat').append(...CATS.map(c=>new Option(c,c)));
 $('chips').append(...['',...CATS].map(c=>{const b=el('button');b.type='button';b.dataset.c=c;if(c)b.append(ico(c));b.append(el('span','',c||'Tutto'));b.onclick=()=>{cat=c;draw()};return b}));
 const show=()=>{const v=$('txt').value;if(!v.trim()){$('pre').textContent='Scrivi quando e cosa, alla data ci penso io.';return}const x=parse(v,new Date());$('pre').textContent=x.text+' → '+(when(x)||'senza data')+(bell(x)?' · '+bell(x):'')+' · '+x.cat};
 const setv=v=>{view=v;try{localStorage.setItem('promemoria-vista',v)}catch(e){}draw();show()};
-$('v-l').onclick=()=>setv('l');$('v-c').onclick=()=>setv('c');$('prv').onclick=()=>go(-1);$('nxt').onclick=()=>go(1);
+$('v-l').onclick=()=>setv('l');$('v-c').onclick=()=>setv('c');$('v-g').onclick=()=>setv('g');$('prv').onclick=()=>go(-1);$('nxt').onclick=()=>go(1);
 $('tdy').onclick=()=>{mon=today().slice(0,7);draw()};
 $('tn').onclick=e=>{const n=+e.target.dataset.n;if(n){N=n;try{localStorage.setItem('promemoria-mesi',n)}catch(_){}draw()}};
-$('mos').onclick=e=>{const b=e.target.closest('[data-day]');if(b){sel=b.dataset.day;$('dtxt').value='';dayBox();$('day').showModal();$('dno').focus()}};
+$('mos').onclick=e=>{const b=e.target.closest('[data-day]');if(b)openDay(b.dataset.day)};
 $('dno').onclick=()=>$('day').close();$('day').onclose=()=>document.body.append($('toast'));$('day').onclick=e=>{if(e.target===$('day'))$('day').close()};
 $('dadd').onsubmit=e=>{e.preventDefault();const v=$('dtxt').value;if(!v.trim())return;const n=new Date(),x=parse(v,n,sel),id='r'+n.getTime().toString(36)+Math.random().toString(36).slice(2,7);$('dtxt').value='';put(id,cp(x,{done:0,at:n.getTime()}));say('Aggiunto: '+(when(x)||'senza data')+'.',()=>put(id,null))};
 $('tup').onclick=()=>$('tfile').click();
@@ -385,7 +518,7 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
     items.set(i,{text:x.text.slice(0,300),date:S(x.date,/^\d{4}-\d\d-\d\d$/),time:S(x.time,/^\d\d:\d\d$/),rep:S(x.rep,/^[dwmy]$/),al:S(x.al,/^(\d+|\d\d:\d\d)$/),cat:CATS.includes(x.cat)?x.cat:'Altro',dom:+x.dom||0,done:+x.done||0,at:+x.at||0,cal:typeof x.cal==='string'?x.cal:''})}
   save();draw();say('Ripristinati '+n+' promemoria.',()=>{items.clear();old.forEach((x,i)=>items.set(i,x));save();draw()})}catch(_){say('Questo file non è un backup dei Promemoria.')}};
 addEventListener('storage',e=>{if(e.key==='apiario-plus-v2'){turni();draw()}if(e.key===KEY&&!$('dlg').open){try{load();draw()}catch(_){}}});
-try{N=[1,3,6].includes(+localStorage.getItem('promemoria-mesi'))?+localStorage.getItem('promemoria-mesi'):3;turni();load();ready=true;if(localStorage.getItem('promemoria-vista')==='c'){view='c';show()}}catch(e){off=true}
+try{N=[1,3,6].includes(+localStorage.getItem('promemoria-mesi'))?+localStorage.getItem('promemoria-mesi'):3;turni();load();ready=true;{const v=localStorage.getItem('promemoria-vista');if(v==='c'||v==='g'){view=v;show()}}}catch(e){off=true}
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 setInterval(()=>{if(!$('dlg').open)draw()},60000);draw();
 }</script>
