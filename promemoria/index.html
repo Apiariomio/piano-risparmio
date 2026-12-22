@@ -194,7 +194,7 @@ li{display:flex;align-items:center;gap:4px;background:var(--t);border-radius:16p
 .done .ck::before{background:var(--s);box-shadow:inset 0 0 0 4px var(--box)}.done{opacity:.75}
 .tx{flex:1;text-align:left;padding:11px 0;overflow-wrap:anywhere}
 .tx b{display:block;font-weight:500;font-size:17px;line-height:1.3}
-.tx small{display:block;font-size:14px}.tx .k{display:flex;align-items:center;gap:5px;color:var(--s);font-weight:600;margin-top:2px}.tx .k .i{width:16px;height:16px}
+.tx small{display:block;font-size:14px}.tx .vic{font-size:16px;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--s);margin:2px 0 3px}.tx .k{display:flex;align-items:center;gap:5px;color:var(--s);font-weight:600;margin-top:2px}.tx .k .i{width:16px;height:16px}
 .done b{text-decoration:line-through}
 .late h2{color:var(--red)}.late .q{font-weight:600;color:light-dark(#9c1c08,#ffb3a3)}
 .gc{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;background:var(--box);color:var(--s);text-decoration:none;font-size:14px;font-weight:600}
@@ -317,7 +317,7 @@ function advance(x,now){
 const $=i=>document.getElementById(i),items=new Map(),REP={d:'ogni giorno',w:'ogni settimana',m:'ogni mese',y:'ogni anno'};
 let ready=false,off=false,cat='',view='l',sel=iso(new Date()),mon=sel.slice(0,7),cur=null,back=null,tm=0;
 const cp=(x,o)=>Object.assign({},x,o),el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;return e};
-const nice=s=>{const n=Math.round((day(s)-plus(new Date(),0))/864e5);if(n===0)return'oggi';if(n===1)return'domani';if(n===-1)return'ieri';const d=day(s);return DAYS[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
+const nice=s=>{const n=Math.round((day(s)-plus(new Date(),0))/864e5);if(n===0)return'oggi';if(n===1)return'domani';if(n===2)return'dopodomani';if(n===-1)return'ieri';const d=day(s);return DAYS[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
 const bell=x=>{const d=ring(x);if(!d)return'';const s=iso(d);return'avviso '+(s===x.date?'':nice(s)+' ')+'alle '+p2(d.getHours())+':'+p2(d.getMinutes())};
 const wait=x=>!x.done&&ring(x)&&x.cal!==sig(x)&&(x.rep||ring(x)>new Date());
 const when=x=>[x.date&&nice(x.date),x.time&&'alle '+x.time,REP[x.rep]].filter(Boolean).join(', ');
@@ -344,8 +344,8 @@ const ico=c=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg
 function row(id,x,late,k){
   const li=el('li',x.done?'done':''),c=el('button','ck'),t=el('button','tx');
   c.type=t.type='button';c.setAttribute('aria-label',(x.done?'Riapri: ':'Segna come fatto: ')+x.text);c.onclick=()=>tick(id);
-  li.dataset.c=ICO[x.cat]?x.cat:'Altro';const kt=el('small','k');kt.append(ico(x.cat),x.cat);const w=[k?[x.time&&'alle '+x.time,REP[x.rep]].filter(Boolean).join(', '):when(x),(!k||k===x.date)&&bell(x)&&bell(x)+(x.cal===sig(x)?' (inviato al calendario)':''),!x.done&&x.date&&busy(k||x.date,x.time)&&'durante il turno '+busy(k||x.date,x.time)].filter(Boolean).join(' · ');
-  t.append(el('b','',x.text),...(w?[el('small','q',w)]:[]),kt);t.onclick=()=>edit(id);li.append(c,t);
+  const near=!k&&!x.done&&x.date?{0:'Oggi',1:'Domani',2:'Dopodomani'}[Math.round((day(x.date)-plus(new Date(),0))/864e5)]:'';li.dataset.c=ICO[x.cat]?x.cat:'Altro';const kt=el('small','k');kt.append(ico(x.cat),x.cat);const w=[k?[x.time&&'alle '+x.time,REP[x.rep]].filter(Boolean).join(', '):near?[x.time&&'alle '+x.time,REP[x.rep]].filter(Boolean).join(', '):when(x),(!k||k===x.date)&&bell(x)&&bell(x)+(x.cal===sig(x)?' (inviato al calendario)':''),!x.done&&x.date&&busy(k||x.date,x.time)&&'durante il turno '+busy(k||x.date,x.time)].filter(Boolean).join(' · ');
+  t.append(el('b','',x.text),...(near?[el('small','vic',near)]:[]),...(w?[el('small','q',w)]:[]),kt);t.onclick=()=>edit(id);li.append(c,t);
   if(k&&k!==x.date){c.remove();li.classList.add('ro');return li}
   if(!x.done&&!late&&(!k||k>=iso(new Date()))){const g=el('a','gc','Google');g.href=gcal(x);g.target='_blank';g.rel='noopener';g.setAttribute('aria-label','Apri in Google Calendar: '+x.text);
     g.onclick=()=>{if(wait(x))setTimeout(()=>{put(id,cp(x,{cal:sig(x)}));say('In Calendar scegli la notifica e salva.',()=>put(id,x))},400)};li.append(g)}
@@ -480,7 +480,7 @@ function draw(){
   const all=[...items],open=all.filter(([,x])=>!x.done),late=x=>x.date&&(x.date<td||x.date===td&&x.time&&x.time<hm);
   const key=x=>(x.date||'9')+(x.time||'99'),see=([,x])=>(!cat||x.cat===cat)&&(!q||x.text.toLowerCase().includes(q));
   const vis=open.filter(see).sort((a,b)=>key(a[1])<key(b[1])?-1:key(a[1])>key(b[1])?1:a[1].at-b[1].at);
-  const S=[['Scaduti',late,1],['Oggi',x=>x.date===td&&!late(x)],['Domani',x=>x.date===tw],['Prossimi',x=>x.date>tw],['Senza data',x=>!x.date]];
+  const S=[['Scaduti',late,1],['Oggi',x=>x.date===td&&!late(x)],['Domani',x=>x.date===tw],['Dopodomani',x=>x.date===iso(plus(n,2))],['Prossimi',x=>x.date>iso(plus(n,2))],['Senza data',x=>!x.date]];
   $('list').replaceChildren(...S.flatMap(([h,f,l])=>{const r=vis.filter(([,x])=>f(x));if(!r.length)return[];const s=el('section',l?'late':''),u=el('ul');u.append(...r.map(([i,x])=>row(i,x,l)));s.append(el('h2','',h),u);return[s]}));
   if(open.length&&!vis.length)$('list').append(el('h2','','Nessun promemoria trovato'));
   const C=view==='c',L=open.filter(([,x])=>late(x)).length,O=open.filter(([,x])=>x.date===td&&!late(x)).length;
