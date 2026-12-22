@@ -107,7 +107,7 @@ const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()
 const day=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 function guess(t){
-  const r=[['Spesa',/(^|\s)(compr|spesa|supermerc|latte|pane)/i],['Apiario',/(^|\s)(api(?=\s|$)|ape(?=\s|$)|apiari|arni|alveari|miele|melari|pappa reale|propoli|varroa|sciam|telaini|smielat)/i],['Bici',/(^|\s)(bici|pedal|copertone|camera d.aria)/i],['Salute',/(^|\s)(dentist|medic|dottor|farmac|visita|pillol|palestr|analisi)/i],['Soldi',/(^|\s)(pag|bollett|affitt|bonific|rata|banca|tasse)/i],['Lavoro',/(^|\s)(riunion|lavoro|ufficio|client|capo|report|collegh)/i],['Casa',/(^|\s)(casa|pulir|lavatric|spazzatur|immondizi|piant|idraulic)/i]];
+  const r=[['Spesa',/(^|\s)(compr|acquist|spesa|pappa reale|supermerc|latte|pane)/i],['Apiario',/(^|\s)(api(?=\s|$)|ape(?=\s|$)|apiari|arni|alveari|miele|melari|propoli|varroa|sciam|telaini|smielat)/i],['Bici',/(^|\s)(bici|pedal|copertone|camera d.aria)/i],['Salute',/(^|\s)(dentist|medic|dottor|farmac|visita|pillol|palestr|analisi)/i],['Soldi',/(^|\s)(pag|bollett|affitt|bonific|rata|banca|tasse)/i],['Lavoro',/(^|\s)(riunion|lavoro|ufficio|client|capo|report|collegh)/i],['Casa',/(^|\s)(casa|pulir|lavatric|spazzatur|immondizi|piant|idraulic)/i],['Spesa',/(^|\s)prendere (?!appuntamento|un appuntamento)/i]];
   return(r.find(x=>x[1].test(t))||['Altro'])[0]}
 function parse(raw,now){
   let al=null,k;const src=raw,self=/^\s*(avvisami|ricordami)(\s|$)/i.test(raw)||/(^|\s)(tra|fra) \S+ ?(minut|or[ae])/i.test(raw);
