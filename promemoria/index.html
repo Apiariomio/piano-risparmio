@@ -43,8 +43,6 @@ header{background:var(--sun);padding-top:28px}
 [data-c=Lavoro]{--t:light-dark(#e3daff,#312560);--s:light-dark(#5538bd,#c3b3ff)}
 [data-c=Salute]{--t:light-dark(#ffd3df,#541f30);--s:light-dark(#a81a45,#ff9db6)}
 [data-c=Soldi]{--t:light-dark(#c0eee7,#0d3d38);--s:light-dark(#0a6a60,#74ddd0)}
-[data-c=Apiario]{--t:light-dark(#ffe099,#4d3600);--s:light-dark(#855000,#ffc94d)}
-[data-c=Bici]{--t:light-dark(#ffd6bf,#552a12);--s:light-dark(#a03c08,#ffab7d)}
 [data-c=Altro]{--t:light-dark(#ebe5d5,#35301f);--s:light-dark(#5e573f,#d2c8a9)}
 #bar{display:grid;gap:10px;padding-top:16px}
 #chips{scrollbar-width:none;display:flex;gap:6px;overflow-x:auto}
@@ -102,12 +100,12 @@ label{display:grid;gap:4px;font-size:15px;font-weight:500}
 </form></dialog>
 <script id="logic">
 const DAYS=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'],MON=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
-const CATS=['Casa','Spesa','Lavoro','Salute','Soldi','Apiario','Bici','Altro'];
+const CATS=['Casa','Spesa','Lavoro','Salute','Soldi','Altro'];
 const p2=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const day=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 function guess(t){
-  const r=[['Spesa',/(^|\s)(compr|acquist|spesa|pappa reale|supermerc|latte|pane)/i],['Apiario',/(^|\s)(api(?=\s|$)|ape(?=\s|$)|apiari|arni|alveari|miele|melari|propoli|varroa|sciam|telaini|smielat)/i],['Bici',/(^|\s)(bici|pedal|copertone|camera d.aria)/i],['Salute',/(^|\s)(dentist|medic|dottor|farmac|visita|pillol|palestr|analisi)/i],['Soldi',/(^|\s)(pag|bollett|affitt|bonific|rata|banca|tasse)/i],['Lavoro',/(^|\s)(riunion|lavoro|ufficio|client|capo|report|collegh)/i],['Casa',/(^|\s)(casa|pulir|lavatric|spazzatur|immondizi|piant|idraulic)/i],['Spesa',/(^|\s)prendere (?!appuntamento|un appuntamento)/i]];
+  const r=[['Spesa',/(^|\s)(compr|acquist|spesa|pappa reale|supermerc|latte|pane)/i],['Salute',/(^|\s)(dentist|medic|dottor|farmac|visita|pillol|palestr|analisi)/i],['Soldi',/(^|\s)(pag|bollett|affitt|bonific|rata|banca|tasse)/i],['Lavoro',/(^|\s)(riunion|lavoro|ufficio|client|capo|report|collegh)/i],['Casa',/(^|\s)(casa|pulir|lavatric|spazzatur|immondizi|piant|idraulic)/i],['Spesa',/(^|\s)prendere (?!appuntamento|un appuntamento)/i]];
   return(r.find(x=>x[1].test(t))||['Altro'])[0]}
 function parse(raw,now){
   let al=null,k;const src=raw,self=/^\s*(avvisami|ricordami)(\s|$)/i.test(raw)||/(^|\s)(tra|fra) \S+ ?(minut|or[ae])/i.test(raw);
@@ -173,7 +171,7 @@ const bell=x=>{const d=ring(x);if(!d)return'';const s=iso(d);return'avviso '+(s=
 const wait=x=>!x.done&&ring(x)&&x.cal!==sig(x)&&(x.rep||ring(x)>new Date());
 const when=x=>[x.date&&nice(x.date),x.time&&'alle '+x.time,REP[x.rep]].filter(Boolean).join(', ');
 const KEY='promemoria-v1';
-function load(){const v=JSON.parse(localStorage.getItem(KEY)||'{}');items.clear();for(const[i,x]of Object.entries(v.items||{}))items.set(i,x)}
+function load(){const v=JSON.parse(localStorage.getItem(KEY)||'{}');items.clear();for(const[i,x]of Object.entries(v.items||{}))items.set(i,CATS.includes(x.cat)?x:cp(x,{cat:'Altro'}))}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({v:1,items:Object.fromEntries(items)}));off=false}catch(e){off=true}}
 function put(id,v){v?items.set(id,v):items.delete(id);save();draw()}
 function say(s,f,l){$('msg').textContent=s;$('undo').textContent=l||'Annulla';back=f;$('undo').hidden=!f;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,7000)}
@@ -190,7 +188,7 @@ function gcal(x){
     q.set('dates',t?stamp(a)+'/'+stamp(new Date(+a+9e5)):x.date.replace(/-/g,'')+'/'+iso(plus(a,1)).replace(/-/g,''));
     if(R)q.set('recur','RRULE:'+R)}
   return'https://calendar.google.com/calendar/render?'+q.toString().replace(/\+/g,'%20')}
-const ICO={Casa:'<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',Spesa:'<path d="M3 9h18l-2 12H5zM8 9l3-6M16 9l-3-6"/>',Lavoro:'<path d="M3 8h18v12H3zM8 8V4h8v4M3 13h18"/>',Salute:'<path d="M12 21C5 16 3 12 3 8.500a4.500 4.500 0 0 1 9-1.500 4.500 4.500 0 0 1 9 1.500c0 3.500-2 7.500-9 12.500z"/>',Soldi:'<circle cx="12" cy="12" r="9"/><path d="M16 8a5 5 0 1 0 0 8M6.500 11H13M6.500 14H12"/>',Apiario:'<path d="M12 2l8.700 5v10L12 22l-8.700-5V7z"/><path d="M12 8l3.500 2v4L12 16l-3.500-2v-4z"/>',Bici:'<circle cx="5.500" cy="16" r="4"/><circle cx="18.500" cy="16" r="4"/><path d="M5.500 16l4-8h6l3 8M9.500 8l3 8h-7M15.500 8l-3 8M14 5h3"/>',Altro:'<path d="M12 3l2.700 5.800 6.300.7-4.700 4.200 1.300 6.300-5.600-3.200L6.400 20l1.300-6.300L3 9.500l6.300-.7z"/>'};
+const ICO={Casa:'<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>',Spesa:'<path d="M3 9h18l-2 12H5zM8 9l3-6M16 9l-3-6"/>',Lavoro:'<path d="M3 8h18v12H3zM8 8V4h8v4M3 13h18"/>',Salute:'<path d="M12 21C5 16 3 12 3 8.500a4.500 4.500 0 0 1 9-1.500 4.500 4.500 0 0 1 9 1.500c0 3.500-2 7.500-9 12.500z"/>',Soldi:'<circle cx="12" cy="12" r="9"/><path d="M16 8a5 5 0 1 0 0 8M6.500 11H13M6.500 14H12"/>',Altro:'<path d="M12 3l2.700 5.800 6.300.7-4.700 4.200 1.300 6.300-5.600-3.200L6.400 20l1.300-6.300L3 9.500l6.300-.7z"/>'};
 const ico=c=>{const e=document.createElementNS('http://www.w3.org/2000/svg','svg');e.setAttribute('viewBox','0 0 24 24');e.setAttribute('class','i');e.setAttribute('aria-hidden','true');e.innerHTML=ICO[c]||ICO.Altro;return e};
 function row(id,x,late){
   const li=el('li',x.done?'done':''),c=el('button','ck'),t=el('button','tx');
