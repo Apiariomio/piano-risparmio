@@ -257,7 +257,7 @@ dl{margin:0} dt{font-weight:600;margin-top:12px} dd{margin:2px 0 0;color:var(--m
         <dt>⛽📱 Spese mese per mese</dt><dd>Carburante e telefono di ogni mese, con la linea della media. Se un mese spendi molto più del solito (oltre il 30% sopra la media) compare un avviso.</dd>
         <dt>📈 Anno prima</dt><dd>Dal secondo anno, nella scheda Trimestri vedi accanto a ogni trimestre quanto avevi risparmiato l'anno prima, con la freccia ▲▼.</dd>
         <dt>⏰ Promemoria</dt><dd>Ogni domenica alle 20:00 il calendario del telefono ti ricorda di segnare l'entrata della settimana.</dd>
-        <dt>🚗 Auto</dt><dd>Nella scheda Auto (che parte dal 2026) segni tagliando, assicurazione, bollo, gomme, revisione, cinghia di distribuzione, guasti e altre spese. Il carburante arriva da solo dal Registro, così vedi quanto ti costa davvero l'auto nell'anno e al mese, per categoria e mese per mese. Se indichi la "prossima scadenza" (assicurazione, bollo, revisione…) l'app la mostra in ordine e ti avvisa anche in Panoramica quando mancano meno di 30 giorni. Queste spese non vengono tolte dai risparmi: servono a tenere d'occhio i costi.</dd>
+        <dt>🚗 Auto</dt><dd>Nella scheda Auto (che parte dal 2026) segni tagliando, assicurazione, bollo, gomme, revisione, cinghia di distribuzione, guasti e altre spese. Il carburante arriva da solo dal Registro, così vedi quanto ti costa davvero l'auto nell'anno e al mese, per categoria e mese per mese. Se indichi la "prossima scadenza" (assicurazione, bollo, revisione…) l'app la mostra in ordine e ti avvisa anche in Panoramica quando mancano meno di 30 giorni. Con il pulsante 📅 accanto a ogni scadenza la aggiungi al calendario del telefono, con un promemoria una settimana prima e il giorno prima. Queste spese non vengono tolte dai risparmi: servono a tenere d'occhio i costi.</dd>
         <dt>6. Ogni anno riparte</dt><dd>Le settimane partono dal 2027 e il conteggio ricomincia da zero a ogni nuovo anno. Lo storico resta: cambia anno con le frecce in alto.</dd>
       </dl>
     </div>
@@ -695,6 +695,18 @@ function dueList(){
   const by = {}; state.car.filter(c=>c.next).forEach(c => { if (!by[c.cat] || c.d > by[c.cat].d || (c.d===by[c.cat].d && c.next > by[c.cat].next)) by[c.cat] = c; });
   return Object.values(by).map(c => ({...c, left: daysTo(c.next)})).sort((a,b)=>a.left-b.left);
 }
+function icsFor(c){
+  const d = c.next.replace(/-/g,''), nd = new Date(c.next+'T12:00:00'); nd.setDate(nd.getDate()+1);
+  const d2 = `${nd.getFullYear()}${String(nd.getMonth()+1).padStart(2,'0')}${String(nd.getDate()).padStart(2,'0')}`;
+  const t = `Scadenza auto: ${CATN[c.cat]||c.cat}`, desc = (c.desc ? c.desc+' - ' : '') + 'Dal Piano di risparmio';
+  const st = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Piano di risparmio//IT','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:${c.id}-${d}@piano-risparmio`,`DTSTAMP:${st}`,
+    `DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${d2}`,`SUMMARY:🚗 ${t}`,`DESCRIPTION:${desc.replace(/[,;]/g,' ')}`,
+    'BEGIN:VALARM','TRIGGER:-P7D','ACTION:DISPLAY',`DESCRIPTION:${t} tra una settimana`,'END:VALARM',
+    'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY',`DESCRIPTION:${t} domani`,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+}
+$('aDue').addEventListener('click', e => { const b = e.target.closest('[data-ics]'); if (!b) return; const c = state.car.find(x=>x.id===b.dataset.ics); if (!c || !c.next) return;
+  download(`scadenza-${c.cat}-${c.next}.ics`, icsFor(c), 'text/calendar'); toast('Apri il file scaricato per aggiungerlo al calendario 📅'); });
 function renderCar(rows){
   const items = state.car.filter(c => c.d && +c.d.slice(0,4) === year);
   const fuel = rows.reduce((a,r)=>a+(r.C||0),0), other = items.reduce((a,c)=>a+(+c.eur||0),0), tot = fuel+other;
@@ -705,7 +717,7 @@ function renderCar(rows){
   $('aFuel').textContent = eur.format(fuel); $('aOther').textContent = eur.format(other);
   // scadenze
   const due = dueList(), badge = l => l < 0 ? ['ko',`🔴 scaduta da ${-l} giorn${-l===1?'o':'i'}`] : l <= 30 ? ['warn', l===0 ? '🟡 oggi' : `🟡 tra ${l} giorn${l===1?'o':'i'}`] : ['ok',`🟢 tra ${l} giorni`];
-  $('aDue').innerHTML = due.length ? due.map(c => { const [k,t] = badge(c.left); return `<div class="sale"><div><b>${CATI[c.cat]||'🚗'} ${esc(CATN[c.cat]||c.cat)}</b><br><small class="muted">${fmtD(c.next)}${c.desc?' · '+esc(c.desc):''}</small></div><span class="badge ${k}" style="margin:0">${t}</span></div>`; }).join('')
+  $('aDue').innerHTML = due.length ? due.map(c => { const [k,t] = badge(c.left); return `<div class="sale"><div><b>${CATI[c.cat]||'🚗'} ${esc(CATN[c.cat]||c.cat)}</b><br><small class="muted">${fmtD(c.next)}${c.desc?' · '+esc(c.desc):''}</small></div><span style="display:flex;gap:6px;align-items:center"><span class="badge ${k}" style="margin:0">${t}</span><button class="btn" data-ics="${esc(c.id)}" aria-label="Aggiungi al calendario" style="padding:6px 9px">📅</button></span></div>`; }).join('')
     : '<p class="muted" style="margin:0;font-size:13.5px">Nessuna scadenza: quando aggiungi assicurazione, bollo o revisione, indica la "prossima scadenza".</p>';
   const near = due.filter(c => c.left <= 30);
   $('carAlert').innerHTML = near.map(c => `<div class="alertbox" style="margin:0 0 10px;background:${c.left<0?'color-mix(in srgb,#dc2626 14%,var(--card))':'color-mix(in srgb,#facc15 22%,var(--card))'}">🚗 <b>${esc(CATN[c.cat]||c.cat)}</b>: ${c.left<0?`scaduta il ${fmtD(c.next)}`:c.left===0?'scade oggi':`scade il ${fmtD(c.next)} (tra ${c.left} giorn${c.left===1?'o':'i'})`}</div>`).join('');
