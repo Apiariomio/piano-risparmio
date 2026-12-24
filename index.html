@@ -194,17 +194,17 @@ dl{margin:0} dt{font-weight:600;margin-top:12px} dd{margin:2px 0 0;color:var(--m
     <div class="card"><h2>⏰ Scadenze</h2><div id="aDue"></div></div>
     <div class="card"><h2>Dove vanno i soldi dell'auto</h2><div id="aCats"></div></div>
     <div class="card"><h2 id="aMT">Mese per mese</h2><div id="chartAuto"></div><div class="legend" id="lgAuto"></div></div>
-    <div class="card"><h2>Aggiungi una spesa</h2>
+    <div class="card" id="cCard"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="cFormT" style="margin:0 0 12px">Aggiungi una spesa</h2><button class="btn" id="cCancel" hidden style="padding:6px 10px">Annulla</button></div>
       <div class="form">
-        <div><label>Data</label><input type="date" id="cDate"></div>
+        <div><label><b>Quando hai pagato</b></label><input type="date" id="cDate"></div>
         <div><label>Importo €</label><input type="number" inputmode="decimal" step="any" id="cEur"></div>
         <div class="full"><label>Categoria</label><select id="cCat" style="width:100%;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--yellow-soft);color:var(--ink)"></select></div>
         <div><label>Km auto (facoltativo)</label><input type="number" inputmode="numeric" id="cKm"></div>
-        <div><label>Prossima scadenza</label><input type="date" id="cNext"></div>
+        <div><label>Quando andrà rifatta <span class="muted">(facoltativo)</span></label><input type="date" id="cNext"></div>
         <div class="full"><label>Descrizione (facoltativa)</label><input type="text" id="cDesc" placeholder="es. officina, cambio olio, compagnia…"></div>
         <button class="btn primary full" id="cAdd">Aggiungi spesa</button>
       </div>
-      <p class="muted" style="font-size:13px;margin:10px 0 0">"Prossima scadenza" è facoltativa: mettila per assicurazione, bollo, revisione o tagliando e l'app ti avviserà quando si avvicina. Il carburante non va inserito qui: arriva da solo dal Registro.</p>
+      <p class="muted" style="font-size:13px;margin:10px 0 0"><b>Quando hai pagato</b> = il giorno in cui hai fatto la spesa. <b>Quando andrà rifatta</b> = la prossima volta (es. assicurazione tra un anno, cinghia tra 5 anni): l'app ti avviserà quando si avvicina. Per correggere una spesa toccala nell'elenco qui sotto. Il carburante non va inserito qui: arriva da solo dal Registro.</p>
     </div>
     <div class="card"><h2 id="aLT">Spese</h2><div id="aList"></div></div>
   </section>
@@ -738,15 +738,25 @@ function renderCar(rows){
   box.innerHTML = list.length ? '' : `<p class="muted" style="margin:0;font-size:13.5px">Nessuna spesa nel ${year}.</p>`;
   list.forEach(c => { const row = document.createElement('div'); row.className = 'sale';
     row.innerHTML = `<div><b>${CATI[c.cat]||'🚗'} ${esc(CATN[c.cat]||c.cat)} · ${eur.format(+c.eur||0)}</b><br><small class="muted">${fmtD(c.d)}${c.km?` · ${(+c.km).toLocaleString('it-IT')} km`:''}${c.desc?' · '+esc(c.desc):''}${c.next?` · prossima: ${fmtD(c.next)}`:''}</small></div><button class="x" aria-label="Elimina">✕</button>`;
-    row.querySelector('.x').onclick = () => { if (confirm('Eliminare questa spesa?')) { state.car = state.car.filter(x=>x.id!==c.id); save(); render(true); } };
+    row.querySelector('.x').onclick = ev => { ev.stopPropagation(); if (confirm('Eliminare questa spesa?')) { state.car = state.car.filter(x=>x.id!==c.id); save(); render(true); } };
+    row.style.cursor = 'pointer'; row.onclick = () => editCar(c);
     box.appendChild(row); });
 }
+let carEdit = null;
+function editCar(c){ carEdit = c.id; $('cDate').value = c.d; $('cEur').value = c.eur; $('cCat').value = c.cat; $('cKm').value = c.km ?? ''; $('cNext').value = c.next || ''; $('cDesc').value = c.desc || '';
+  $('cFormT').textContent = 'Modifica spesa'; $('cAdd').textContent = 'Salva modifiche'; $('cCancel').hidden = false; $('cCard').scrollIntoView({behavior:'smooth', block:'start'}); }
+function resetCar(){ carEdit = null; $('cEur').value=''; $('cKm').value=''; $('cNext').value=''; $('cDesc').value=''; $('cDate').value = todayS();
+  $('cFormT').textContent = 'Aggiungi una spesa'; $('cAdd').textContent = 'Aggiungi spesa'; $('cCancel').hidden = true; }
+$('cCancel').onclick = resetCar;
 $('cAdd').onclick = () => { const d = $('cDate').value, e = num($('cEur').value.replace(',', '.'));
   if (!d || e==null) { toast('Inserisci almeno data e importo'); return; }
-  state.car.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), d, cat:$('cCat').value, eur:e, km:num($('cKm').value), next:$('cNext').value||null, desc:$('cDesc').value.trim()});
-  save(); $('cEur').value=''; $('cKm').value=''; $('cNext').value=''; $('cDesc').value='';
+  const nx = $('cNext').value||null;
+  if (nx && nx < d) { toast('"Quando andrà rifatta" deve essere dopo il giorno del pagamento'); return; }
+  const obj = {id: carEdit || 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), d, cat:$('cCat').value, eur:e, km:num($('cKm').value), next:nx, desc:$('cDesc').value.trim()};
+  const wasEdit = !!carEdit; if (wasEdit) state.car = state.car.map(x => x.id===carEdit ? obj : x); else state.car.push(obj);
+  save(); resetCar();
   const yy = +d.slice(0,4), moved = yy !== year && yy >= AUTO_FIRST; if (moved) year = yy;
-  render(!moved); toast('Spesa aggiunta 🚗'); };
+  render(!moved); toast(wasEdit ? 'Spesa aggiornata ✏️' : 'Spesa aggiunta 🚗'); };
 
 function render(keepWeeks){
   $('yearLbl').textContent = year;
