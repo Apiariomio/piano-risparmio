@@ -9,6 +9,7 @@ Web app per gestire un piano di risparmio settimanale con entrate variabili (150
 - **Entrata miele 🍯**: un solo importo per anno (l'incasso totale del miele); la quota da risparmiare (80% di partenza) si somma al risparmio dell'anno.
 - **Trimestri**: prospetto per trimestre con quota dell'obiettivo, esito, confronto col trimestre prima, pagella e grafico.
 - **Barattoli, traguardi, calendario delle settimane, spese mese per mese e confronto con l'anno prima.**
+- **Auto 🚗**: tagliando, assicurazione, bollo, gomme, revisione e guasti, con scadenze e avvisi; il carburante arriva dal Registro.
 - **Grafici**: crescita del risparmio rispetto all'obiettivo, entrate per settimana, ripartizione del budget.
 - **Impostazioni**: entrata minima e massima, percentuali, obiettivo annuo, spese essenziali.
 - **Backup**: i dati restano nel browser del dispositivo; puoi scaricare un backup JSON, ripristinarlo o esportare un CSV.
