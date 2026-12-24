@@ -257,7 +257,7 @@ dl{margin:0} dt{font-weight:600;margin-top:12px} dd{margin:2px 0 0;color:var(--m
         <dt>⛽📱 Spese mese per mese</dt><dd>Carburante e telefono di ogni mese, con la linea della media. Se un mese spendi molto più del solito (oltre il 30% sopra la media) compare un avviso.</dd>
         <dt>📈 Anno prima</dt><dd>Dal secondo anno, nella scheda Trimestri vedi accanto a ogni trimestre quanto avevi risparmiato l'anno prima, con la freccia ▲▼.</dd>
         <dt>⏰ Promemoria</dt><dd>Ogni domenica alle 20:00 il calendario del telefono ti ricorda di segnare l'entrata della settimana.</dd>
-        <dt>🚗 Auto</dt><dd>Nella scheda Auto segni tagliando, assicurazione, bollo, gomme, revisione, guasti e altre spese. Il carburante arriva da solo dal Registro, così vedi quanto ti costa davvero l'auto nell'anno e al mese, per categoria e mese per mese. Se indichi la "prossima scadenza" (assicurazione, bollo, revisione…) l'app la mostra in ordine e ti avvisa anche in Panoramica quando mancano meno di 30 giorni. Queste spese non vengono tolte dai risparmi: servono a tenere d'occhio i costi.</dd>
+        <dt>🚗 Auto</dt><dd>Nella scheda Auto (che parte dal 2026) segni tagliando, assicurazione, bollo, gomme, revisione, cinghia di distribuzione, guasti e altre spese. Il carburante arriva da solo dal Registro, così vedi quanto ti costa davvero l'auto nell'anno e al mese, per categoria e mese per mese. Se indichi la "prossima scadenza" (assicurazione, bollo, revisione…) l'app la mostra in ordine e ti avvisa anche in Panoramica quando mancano meno di 30 giorni. Queste spese non vengono tolte dai risparmi: servono a tenere d'occhio i costi.</dd>
         <dt>6. Ogni anno riparte</dt><dd>Le settimane partono dal 2027 e il conteggio ricomincia da zero a ogni nuovo anno. Lo storico resta: cambia anno con le frecce in alto.</dd>
       </dl>
     </div>
@@ -682,7 +682,8 @@ function renderMonths(rows){
 }
 
 // ---------- auto ----------
-const CATS = [['tagliando','🔧','Tagliando'],['assicurazione','🛡️','Assicurazione'],['bollo','📄','Bollo'],['gomme','🛞','Gomme'],['revisione','✅','Revisione'],['guasti','⚠️','Guasti e riparazioni'],['altro','🚗','Altro']];
+const AUTO_FIRST = 2026, minYear = () => (typeof tab!=='undefined' && tab==='auto') ? AUTO_FIRST : FIRST_YEAR;
+const CATS = [['tagliando','🔧','Tagliando'],['assicurazione','🛡️','Assicurazione'],['bollo','📄','Bollo'],['gomme','🛞','Gomme'],['revisione','✅','Revisione'],['cinghia','⚙️','Cinghia di distribuzione'],['guasti','⚠️','Guasti e riparazioni'],['altro','🚗','Altro']];
 const CATN = Object.fromEntries(CATS.map(c=>[c[0],c[2]])), CATI = Object.fromEntries(CATS.map(c=>[c[0],c[1]]));
 $('cCat').innerHTML = CATS.map(c=>`<option value="${c[0]}">${c[1]} ${c[2]}</option>`).join('');
 const todayS = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
@@ -709,7 +710,7 @@ function renderCar(rows){
   const near = due.filter(c => c.left <= 30);
   $('carAlert').innerHTML = near.map(c => `<div class="alertbox" style="margin:0 0 10px;background:${c.left<0?'color-mix(in srgb,#dc2626 14%,var(--card))':'color-mix(in srgb,#facc15 22%,var(--card))'}">🚗 <b>${esc(CATN[c.cat]||c.cat)}</b>: ${c.left<0?`scaduta il ${fmtD(c.next)}`:c.left===0?'scade oggi':`scade il ${fmtD(c.next)} (tra ${c.left} giorn${c.left===1?'o':'i'})`}</div>`).join('');
   // per categoria
-  const cats = [{n:'⛽ Carburante', v:fuel, c:css('--orange')}, ...CATS.map((c,i)=>({n:`${c[1]} ${c[2]}`, v:items.filter(x=>x.cat===c[0]).reduce((a,x)=>a+(+x.eur||0),0), c:['#2563eb','#0e7490','#7c3aed','#475569','#15803d','#dc2626','#a16207'][i]}))].filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const cats = [{n:'⛽ Carburante', v:fuel, c:css('--orange')}, ...CATS.map((c,i)=>({n:`${c[1]} ${c[2]}`, v:items.filter(x=>x.cat===c[0]).reduce((a,x)=>a+(+x.eur||0),0), c:['#2563eb','#0e7490','#7c3aed','#475569','#15803d','#be185d','#dc2626','#a16207'][i]}))].filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
   const mx = Math.max(1, ...cats.map(x=>x.v));
   $('aCats').innerHTML = cats.length ? cats.map(x => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${x.n}</span><b style="font-variant-numeric:tabular-nums">${eur.format(x.v)} <small class="muted">${pct.format(tot? x.v/tot : 0)}</small></b></div><div class="progress" style="margin-top:4px;height:8px"><i style="width:${x.v/mx*100}%;background:${x.c}"></i></div></div>`).join('')
     : `<p class="muted" style="margin:0;font-size:13.5px">Ancora nessuna spesa per l'auto nel ${year}.</p>`;
@@ -744,12 +745,12 @@ $('cAdd').onclick = () => { const d = $('cDate').value, e = num($('cEur').value.
   if (!d || e==null) { toast('Inserisci almeno data e importo'); return; }
   state.car.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), d, cat:$('cCat').value, eur:e, km:num($('cKm').value), next:$('cNext').value||null, desc:$('cDesc').value.trim()});
   save(); $('cEur').value=''; $('cKm').value=''; $('cNext').value=''; $('cDesc').value='';
-  const yy = +d.slice(0,4), moved = yy !== year && yy >= FIRST_YEAR; if (moved) year = yy;
+  const yy = +d.slice(0,4), moved = yy !== year && yy >= AUTO_FIRST; if (moved) year = yy;
   render(!moved); toast('Spesa aggiunta 🚗'); };
 
 function render(keepWeeks){
   $('yearLbl').textContent = year;
-  $('prevY').disabled = year <= FIRST_YEAR;
+  $('prevY').disabled = year <= minYear();
   const rows = calc(year);
   renderStats(rows); renderCar(rows); renderJars(rows); renderMedals(rows); renderCal(rows); renderQuarters(rows); growthChart(rows); weeksChart(rows); renderMonths(rows);
   weeksChart(rows, 'chartSpese', 'lgSpese', 'spese', [{k:'C', n:'Carburante', c:css('--orange')},{k:'T', n:'Telefono', c:css('--purple')}], `Segna carburante e telefono nel Registro per vedere le barre del ${year}.`); splitChart(); renderSettings();
@@ -761,13 +762,13 @@ function render(keepWeeks){
 
 // ---------- events ----------
 let tab = 'panoramica';
-$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; tab = b.dataset.t;
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; tab = b.dataset.t; if (tab!=='auto' && year<FIRST_YEAR) year = FIRST_YEAR;
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on', x===b));
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on', s.id===tab));
   $('yearbar').style.display = (tab==='panoramica'||tab==='registro'||tab==='trimestri'||tab==='auto') ? '' : 'none';
   render(); if (tab==='registro' && year===now.y) setTimeout(()=>{ const t=$('w'+now.w); t && t.scrollIntoView({block:'center'}); }, 50);
   window.scrollTo({top:0}); });
-$('prevY').onclick = () => { if (year>FIRST_YEAR){ year--; render(); } };
+$('prevY').onclick = () => { if (year>minYear()){ year--; render(); } };
 $('nextY').onclick = () => { year++; render(); };
 [['cMin','min'],['cMax','max'],['cPb','pb'],['cPe','pe'],['cGoal','goal'],['cEss','ess'],['cPm','pm']].forEach(([id,k]) => $(id).addEventListener('input', () => { const v = num($(id).value.replace(',', '.')); if (v==null) return; state.settings[k] = v; save(); render(true); }));
 
